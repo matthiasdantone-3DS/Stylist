@@ -14,6 +14,7 @@ import {
 import { colorName } from "../lib/color";
 import { useStore } from "../lib/store";
 import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
+import { checkImageFile, isImageDataUrl, isSafeUrl, MAX_IMAGE_BYTES } from "../lib/validate";
 
 type Draft = {
   key: string;
@@ -94,9 +95,26 @@ export default function AddGarmentScreen({
     setPhase("confirm");
   };
 
+  const resetInputs = () => {
+    if (cameraRef.current) cameraRef.current.value = "";
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
   const handleFile = async (file: File | undefined, fromCamera: boolean) => {
     if (!file) return;
     setError("");
+    // Solo immagini, con un limite di dimensione.
+    const check = checkImageFile(file);
+    if (!check.ok) {
+      setError(
+        check.reason === "size"
+          ? `Questa foto è troppo grande. Il limite è ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))} MB.`
+          : "Va bene solo un'immagine (JPG, PNG, WebP)."
+      );
+      setPhase("choose");
+      resetInputs();
+      return;
+    }
     setBusyLabel(fromCamera ? "Analisi della foto…" : "Analisi dell'immagine…");
     setPhase("analyzing");
     try {
@@ -117,13 +135,13 @@ export default function AddGarmentScreen({
     }
   };
 
-  const resetInputs = () => {
-    if (cameraRef.current) cameraRef.current.value = "";
-    if (fileRef.current) fileRef.current.value = "";
-  };
-
   const analyzeLink = async () => {
     setError("");
+    // Solo link http/https pubblici: niente javascript:, niente file:.
+    if (!isSafeUrl(link)) {
+      setError("Il link non va bene. Incolla un indirizzo che inizia con https://");
+      return;
+    }
     setBusyLabel("Scarico l'immagine dal link…");
     setPhase("analyzing");
     try {
@@ -168,6 +186,11 @@ export default function AddGarmentScreen({
     const chosen = drafts.filter((d) => d.include);
     if (!chosen.length) {
       setError("Scegli almeno un capo da salvare.");
+      return;
+    }
+    const badImage = chosen.find((d) => !isImageDataUrl(d.image));
+    if (badImage) {
+      setError("La foto di un capo non è valida. Rifai la foto.");
       return;
     }
     const ids = addGarments(
@@ -347,6 +370,7 @@ export default function AddGarmentScreen({
               <Field label="Nota">
                 <textarea
                   value={d.note}
+                  maxLength={280}
                   onChange={(e) => update(d.key, { note: e.target.value })}
                   placeholder="Per esempio: regalo di mia sorella"
                 />
