@@ -1,0 +1,11 @@
+{
+  "name": "Stilista",
+  "short_name": "Stilista",
+  "description": "Il tuo guardaroba personale: capi, outfit e idee.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ef",
+  "theme_color": "#f7f4ef",
+  "lang": "it",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
