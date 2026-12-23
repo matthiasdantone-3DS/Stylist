@@ -6,6 +6,7 @@ import AuthScreen from "./screens/AuthScreen";
 import CreateOutfitScreen from "./screens/CreateOutfitScreen";
 import FriendsScreen from "./screens/FriendsScreen";
 import GarmentScreen from "./screens/GarmentScreen";
+import IdeasScreen from "./screens/IdeasScreen";
 import SavedOutfitsScreen from "./screens/SavedOutfitsScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import WardrobeScreen from "./screens/WardrobeScreen";
@@ -16,6 +17,7 @@ export type View =
   | { name: "create" }
   | { name: "saved" }
   | { name: "friends" }
+  | { name: "ideas" }
   | { name: "settings" }
   | { name: "garment"; id: string };
 
@@ -24,6 +26,7 @@ const TABS: { name: View["name"]; label: string; icon: string }[] = [
   { name: "create", label: "Crea", icon: "✨" },
   { name: "saved", label: "Outfit", icon: "💾" },
   { name: "friends", label: "Amici", icon: "👥" },
+  { name: "ideas", label: "Idee", icon: "💡" },
   { name: "settings", label: "Profilo", icon: "⚙️" },
 ];
 
@@ -97,6 +100,7 @@ function Shell() {
         {view.name === "create" && <CreateOutfitScreen navigate={navigate} />}
         {view.name === "saved" && <SavedOutfitsScreen navigate={navigate} />}
         {view.name === "friends" && <FriendsScreen />}
+        {view.name === "ideas" && <IdeasScreen />}
         {view.name === "settings" && <SettingsScreen />}
         {view.name === "garment" && <GarmentScreen id={view.id} onBack={back} />}
       </main>
