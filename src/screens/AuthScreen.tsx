@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Banner } from "../components/ui";
 import { useStore } from "../lib/store";
+import { LIMITS } from "../lib/validate";
 
 export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailable: () => void }) {
   const { login, register } = useStore();
@@ -15,7 +16,8 @@ export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailabl
     e.preventDefault();
     setError("");
     if (!email.includes("@")) return setError("Scrivi un indirizzo email valido.");
-    if (password.length < 6) return setError("La password deve avere almeno 6 caratteri.");
+    if (password.length < LIMITS.passwordMin)
+      return setError(`La password deve avere almeno ${LIMITS.passwordMin} caratteri.`);
     setBusy(true);
     try {
       if (mode === "login") await login(email, password);
@@ -46,7 +48,14 @@ export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailabl
         {mode === "register" && (
           <label className="field">
             <span className="field-label">Come ti chiami</span>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Giulia" />
+            <input
+              type="text"
+              value={name}
+              maxLength={LIMITS.name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Giulia"
+              autoComplete="nickname"
+            />
           </label>
         )}
         <label className="field">
@@ -55,6 +64,7 @@ export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailabl
             type="email"
             inputMode="email"
             autoComplete="email"
+            maxLength={LIMITS.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="nome@email.it"
@@ -65,9 +75,10 @@ export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailabl
           <input
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
+            maxLength={LIMITS.passwordMax}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Almeno 6 caratteri"
+            placeholder={`Almeno ${LIMITS.passwordMin} caratteri`}
           />
         </label>
 
@@ -85,8 +96,12 @@ export default function AuthScreen({ onGoogleUnavailable }: { onGoogleUnavailabl
       </button>
 
       <p className="muted small" style={{ marginTop: 18 }}>
-        In questa versione i dati (capi, outfit, foto) restano sul tuo telefono. Nessuna foto viene inviata
-        a nessun servizio esterno.
+        La password non viene mai salvata in chiaro: salviamo solo un hash lento con un salt diverso per ogni
+        account. Dopo {LIMITS.passwordMin} caratteri sbagliati l'accesso si blocca per qualche minuto.
+      </p>
+      <p className="muted small">
+        I dati (capi, outfit, foto) restano su questo telefono. Nessuna foto viene inviata a nessun servizio
+        esterno.
       </p>
     </div>
   );
