@@ -1,0 +1,369 @@
+import { useRef, useState } from "react";
+import { Banner, ColorInput, Field, Spinner, SwatchChips, useToast } from "../components/ui";
+import {
+  analyzeBox,
+  checkQuality,
+  compressDataUrl,
+  cropToDataUrl,
+  detectGarments,
+  fileToDataUrl,
+  loadImage,
+  loadRemoteImage,
+  type Box,
+} from "../lib/analyze";
+import { colorName } from "../lib/color";
+import { useStore } from "../lib/store";
+import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
+
+type Draft = {
+  key: string;
+  box: Box;
+  image: string;
+  type: GarmentType;
+  typeConfident: boolean;
+  main: Swatch[];
+  accent: Swatch[];
+  include: boolean;
+  name: string;
+  note: string;
+};
+
+export default function AddGarmentScreen({
+  onDone,
+}: {
+  onDone: (id: string) => void;
+  onOpenGarment: (id: string) => void;
+}) {
+  const { addGarments } = useStore();
+  const toast = useToast();
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [phase, setPhase] = useState<"choose" | "analyzing" | "confirm">("choose");
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [link, setLink] = useState("");
+  const [busyLabel, setBusyLabel] = useState("Analisi in corso…");
+
+  const reset = () => {
+    setPhase("choose");
+    setPreview(null);
+    setDrafts([]);
+    setError("");
+  };
+
+  const manualDraft = (dataUrl: string): Draft => ({
+    key: "manual",
+    box: { x: 0, y: 0, w: 1, h: 1 },
+    image: dataUrl,
+    type: "maglietta",
+    typeConfident: false,
+    main: [],
+    accent: [],
+    include: true,
+    name: "Nuovo capo",
+    note: "",
+  });
+
+  const analyze = async (img: HTMLImageElement, quality: ReturnType<typeof checkQuality>) => {
+    if (!quality.ok) {
+      setError("La foto non è chiara. Prova di nuovo.");
+      setPhase("choose");
+      return;
+    }
+    const boxes = detectGarments(img);
+    const next: Draft[] = boxes.map((box, i) => {
+      const res = analyzeBox(img, box);
+      const type = res.type;
+      return {
+        key: `d${i}`,
+        box,
+        image: cropToDataUrl(img, box),
+        type,
+        typeConfident: res.typeConfident,
+        main: res.mainColors,
+        accent: res.accentColors,
+        include: true,
+        name: `${typeLabel(type)}${boxes.length > 1 ? ` ${i + 1}` : ""}`,
+        note: "",
+      };
+    });
+    setDrafts(next);
+    setPreview(await compressDataUrl(img.src, 1000));
+    setPhase("confirm");
+  };
+
+  const handleFile = async (file: File | undefined, fromCamera: boolean) => {
+    if (!file) return;
+    setError("");
+    setBusyLabel(fromCamera ? "Analisi della foto…" : "Analisi dell'immagine…");
+    setPhase("analyzing");
+    try {
+      const raw = await fileToDataUrl(file);
+      const img = await loadImage(raw);
+      const quality = checkQuality(img);
+      if (!quality.ok) {
+        setPreview(await compressDataUrl(raw, 900));
+        setDrafts([manualDraft(await compressDataUrl(raw, 900))]);
+      }
+      await analyze(img, quality);
+      if (fromCamera) resetInputs();
+    } catch {
+      setError("Non riesco a leggere questa immagine. Prova con un'altra foto.");
+      setPhase("choose");
+    } finally {
+      resetInputs();
+    }
+  };
+
+  const resetInputs = () => {
+    if (cameraRef.current) cameraRef.current.value = "";
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const analyzeLink = async () => {
+    setError("");
+    setBusyLabel("Scarico l'immagine dal link…");
+    setPhase("analyzing");
+    try {
+      const img = await loadRemoteImage(link);
+      const quality = checkQuality(img);
+      if (!quality.ok) throw new Error("chiara");
+      await analyze(img, quality);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setError(
+        msg === "chiara"
+          ? "La foto non è chiara. Prova con un altro link o correggi i dati a mano."
+          : "Link non valido o immagine non trovata. Incolla un altro link."
+      );
+      setPhase("choose");
+    }
+  };
+
+  const useManual = () => {
+    const dataUrl = preview;
+    if (!dataUrl) return;
+    setDrafts([manualDraft(dataUrl)]);
+    setError("");
+    setPhase("confirm");
+  };
+
+  const update = (key: string, patch: Partial<Draft>) =>
+    setDrafts((list) =>
+      list.map((d) => {
+        if (d.key !== key) return d;
+        const next = { ...d, ...patch };
+        // Keep the automatic name in step with the chosen type.
+        if (patch.type && d.name.startsWith(typeLabel(d.type))) {
+          const suffix = d.name.slice(typeLabel(d.type).length);
+          next.name = `${typeLabel(patch.type)}${suffix}`;
+        }
+        return next;
+      })
+    );
+
+  const save = () => {
+    const chosen = drafts.filter((d) => d.include);
+    if (!chosen.length) {
+      setError("Scegli almeno un capo da salvare.");
+      return;
+    }
+    const ids = addGarments(
+      chosen.map((d) => ({
+        name: d.name.trim() || typeLabel(d.type),
+        type: d.type,
+        image: d.image,
+        mainColors: d.main.length ? d.main : [{ hex: "#c9c4bd", name: colorName("#c9c4bd") }],
+        accentColors: d.accent,
+        note: d.note.trim(),
+        status: "available" as const,
+        typeChecked: d.typeConfident,
+      }))
+    );
+    toast(chosen.length === 1 ? "Capo aggiunto al guardaroba" : `${chosen.length} capi aggiunti al guardaroba`);
+    onDone(ids[0]);
+  };
+
+  const overlapping =
+    drafts.length > 1 &&
+    drafts.some((a, i) =>
+      drafts.some(
+        (b, j) =>
+          j > i &&
+          Math.min(a.box.x + a.box.w, b.box.x + b.box.w) - Math.max(a.box.x, b.box.x) > 0 &&
+          Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y) > 0
+      )
+    );
+
+  return (
+    <div>
+      <h1>Aggiungi un capo</h1>
+      <p className="muted small">Da una foto, dalla galleria o da un link. L'app trova tipo e colori da sola.</p>
+
+      {error && <Banner tone="error">{error}</Banner>}
+
+      {phase === "choose" && (
+        <div className="stack">
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => void handleFile(e.target.files?.[0], true)}
+          />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => void handleFile(e.target.files?.[0], false)}
+          />
+          <button className="btn" onClick={() => cameraRef.current?.click()}>
+            📷 Scatta una foto
+          </button>
+          <button className="btn ghost" onClick={() => fileRef.current?.click()}>
+            🖼 Scegli dalla galleria
+          </button>
+
+          <div className="card" style={{ marginTop: 6 }}>
+            <h2>Da un link internet</h2>
+            <Field label="Indirizzo della pagina o della foto">
+              <input
+                type="url"
+                inputMode="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://…"
+              />
+            </Field>
+            <button className="btn ghost" onClick={() => void analyzeLink()} disabled={!link.trim()}>
+              Analizza il link
+            </button>
+          </div>
+
+          {preview && (
+            <div className="card">
+              <p className="small">Se la foto non si può analizzare, puoi compilare i dati a mano.</p>
+              <button className="btn subtle" onClick={useManual}>
+                Compila i dati a mano
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {phase === "analyzing" && <Spinner label={busyLabel} />}
+
+      {phase === "confirm" && (
+        <div>
+          {preview && drafts.length > 0 && (
+            <div className="preview-box">
+              <img src={preview} alt="Foto analizzata" />
+              {drafts.map((d) => (
+                <div
+                  key={d.key}
+                  className={`bbox ${d.include ? "" : "off"}`}
+                  style={{
+                    left: `${d.box.x * 100}%`,
+                    top: `${d.box.y * 100}%`,
+                    width: `${d.box.w * 100}%`,
+                    height: `${d.box.h * 100}%`,
+                  }}
+                >
+                  <span className="bbox-label">{d.include ? "Sì" : "No"}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {drafts.length > 1 && (
+            <Banner tone="info">
+              Ho trovato {drafts.length} capi. Togli la spunta a quelli che non vuoi salvare.
+            </Banner>
+          )}
+          {overlapping && (
+            <Banner tone="warn">
+              Due capi sembrano sovrapposti. Controlla ogni scheda: puoi cambiare il tipo, i colori o escluderla.
+            </Banner>
+          )}
+
+          {drafts.map((d) => (
+            <div className="card" key={d.key}>
+              <div className="draft" style={{ marginBottom: 12 }}>
+                <img className="draft-img" src={d.image} alt="" />
+                <div style={{ flex: 1 }}>
+                  <label className="checkbox-line" style={{ marginBottom: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={d.include}
+                      onChange={(e) => update(d.key, { include: e.target.checked })}
+                    />
+                    Salva questo capo
+                  </label>
+                  <Field label="Nome">
+                    <input type="text" value={d.name} onChange={(e) => update(d.key, { name: e.target.value })} />
+                  </Field>
+                  <Field
+                    label="Tipo di capo"
+                    hint={d.typeConfident ? undefined : "Controlla il tipo: l'analisi non ne è sicura."}
+                  >
+                    <select
+                      value={d.type}
+                      onChange={(e) => update(d.key, { type: e.target.value as GarmentType })}
+                    >
+                      {GARMENT_TYPES.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              </div>
+
+              <Field label="Colori principali">
+                <SwatchChips
+                  colors={d.main}
+                  onRemove={(hex) => update(d.key, { main: d.main.filter((c) => c.hex !== hex) })}
+                  emptyLabel="Nessun colore trovato: aggiungine uno."
+                />
+                <ColorInput onPick={(hex) => update(d.key, { main: [...d.main, { hex, name: colorName(hex) }] })} />
+              </Field>
+
+              <Field label="Colori di accento">
+                <SwatchChips
+                  colors={d.accent}
+                  onRemove={(hex) => update(d.key, { accent: d.accent.filter((c) => c.hex !== hex) })}
+                  emptyLabel="Nessun colore di accento"
+                />
+                <ColorInput
+                  onPick={(hex) => update(d.key, { accent: [...d.accent, { hex, name: colorName(hex) }] })}
+                />
+              </Field>
+
+              <Field label="Nota">
+                <textarea
+                  value={d.note}
+                  onChange={(e) => update(d.key, { note: e.target.value })}
+                  placeholder="Per esempio: regalo di mia sorella"
+                />
+              </Field>
+            </div>
+          ))}
+
+          <div className="stack">
+            <button className="btn" onClick={save}>
+              Salva nel guardaroba
+            </button>
+            <button className="btn ghost" onClick={reset}>
+              Rifai la foto
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
