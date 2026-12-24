@@ -1,0 +1,70 @@
+/* Stili per l'uso come app sul telefono (iPhone e Android).
+   Vengono dopo styles.css, quindi correggono solo altezze e margini di sicurezza. */
+
+.app {
+  min-height: 100dvh;
+}
+
+.app-loading {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.topbar {
+  padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px
+    calc(16px + env(safe-area-inset-left));
+}
+
+.screen {
+  padding: 4px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
+}
+
+.auth {
+  min-height: 100dvh;
+  padding: calc(32px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+}
+
+/* Avviso "Aggiungi alla Home" per iPhone */
+.install-hint {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 440px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(35, 38, 46, 0.96);
+  color: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  z-index: 95;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+.install-hint-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.install-hint-text b {
+  font-weight: 600;
+}
+
+.install-hint-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
