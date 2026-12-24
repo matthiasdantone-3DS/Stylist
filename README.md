@@ -40,6 +40,26 @@ npm run build   # controllo dei tipi e build nella cartella dist
 - Nessuna chiave o password nel codice: l'app non chiama servizi esterni con credenziali.
 - Privacy: l'utente può scaricare i suoi dati in JSON ed eliminare account e dati.
 
+## Installare l'app sul telefono
+
+Il sito è una web app installabile (PWA): nessun Mac, nessun Xcode, nessun negozio di app.
+
+**iPhone (Matthias):**
+1. Apri https://matthiasdantone-3ds.github.io/Stylist/ con **Safari**.
+2. Tocca **Condividi** (il quadrato con la freccia in su).
+3. Scorri e tocca **Aggiungi alla Home**, poi **Aggiungi**.
+4. Apri l'icona "Stylist" dalla Home: parte a schermo intero, senza la barra di Safari.
+
+**Android:** Chrome mostra "Installa app" nel menu in alto a destra.
+
+Cosa rende possibile l'installazione:
+- `public/manifest.webmanifest`: nome, nome corto, colore del tema, `display: standalone`, orientamento portrait.
+- Icone: `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180x180).
+- `public/sw.js`: service worker che salva in cache index, CSS, JS e immagini, così l'app si apre anche senza rete.
+  Si registra con `public/register-sw.js`, richiamato da `index.html`.
+- Meta tag per iPhone in `index.html` e avviso "Aggiungi alla Home" (`src/components/InstallHint.tsx`).
+- `src/app-shell.css`: altezze `100dvh` e margini di sicurezza (safe area) per lo schermo intero.
+
 ## Note
 
 - I dati (capi, foto, outfit, post) restano nel telefono del browser, in IndexedDB.
