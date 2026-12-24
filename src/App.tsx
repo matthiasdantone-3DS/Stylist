@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import InstallHint from "./components/InstallHint";
 import { ToastProvider, useToast } from "./components/ui";
 import { useStore } from "./lib/store";
 import AddGarmentScreen from "./screens/AddGarmentScreen";
@@ -117,6 +118,8 @@ function Shell() {
           </button>
         ))}
       </nav>
+
+      <InstallHint />
 
       {view.name === "wardrobe" && (
         <button className="fab" onClick={() => navigate({ name: "add" })} aria-label="Aggiungi capo">
