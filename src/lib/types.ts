@@ -35,6 +35,9 @@ export function slotOf(t: GarmentType): Slot {
 
 export type Swatch = { hex: string; name: string; share?: number };
 
+export type Style = "casual" | "elegante" | "sportivo";
+export type Pattern = "tinta unita" | "righe" | "quadri" | "stampa";
+
 export type Garment = {
   id: string;
   userId: string;
@@ -49,6 +52,9 @@ export type Garment = {
   laundryUntil?: number;
   laundryWeeks?: number;
   typeChecked: boolean;
+  /** Mancano nei capi salvati prima del voto in stelle. */
+  styles?: Style[];
+  pattern?: Pattern;
 };
 
 export type Outfit = {
