@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
+import { VotoOutfit } from "../components/Voto";
 import { Banner, Collage, Dots, Spinner, useToast } from "../components/ui";
 import type { View } from "../App";
 import { useStore } from "../lib/store";
 import { buildOutfits, type Proposal } from "../lib/outfit";
 import { renderShareImage, shareImage } from "../lib/share";
-import { typeLabel } from "../lib/types";
+import { typeLabel, type Garment } from "../lib/types";
 
 export default function CreateOutfitScreen({ navigate }: { navigate: (v: View) => void }) {
   const { state, saveOutfit } = useStore();
@@ -87,7 +88,7 @@ export default function CreateOutfitScreen({ navigate }: { navigate: (v: View) =
 
           {result.kind === "ok" &&
             result.proposals.map((p) => {
-              const garments = p.garmentIds.map((id) => byId.get(id)).filter(Boolean);
+              const garments = p.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
               const images = garments.map((g) => (g ? g.image : ""));
               return (
                 <div className="card" key={p.key}>
@@ -99,6 +100,7 @@ export default function CreateOutfitScreen({ navigate }: { navigate: (v: View) =
                   <p className="muted small" style={{ margin: "0 0 12px" }}>
                     {garments.map((g) => g?.name).filter(Boolean).join(", ")}
                   </p>
+                  <VotoOutfit garments={garments} />
                   <p style={{ margin: "0 0 12px" }}>{p.explanation}</p>
                   {p.outfit && <div className="tag" style={{ marginBottom: 10 }}>☆ Già salvato</div>}
                   <div className="row">

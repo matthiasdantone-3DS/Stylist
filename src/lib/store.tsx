@@ -19,6 +19,7 @@ import {
   visiblePosts,
 } from "./access";
 import { cleanText, isEmail, isHexColor, LIMITS, normalizeEmail, passwordProblem } from "./validate";
+import { PATTERNS, STYLES } from "./voto";
 import type { AppState, Comment, Garment, Outfit, Post, Session, User } from "./types";
 import { emptyState } from "./types";
 
@@ -250,6 +251,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           note: cleanText(g.note, LIMITS.note),
           mainColors: g.mainColors.filter((c) => isHexColor(c.hex)).slice(0, 4),
           accentColors: g.accentColors.filter((c) => isHexColor(c.hex)).slice(0, 3),
+          styles: STYLES.filter((s) => g.styles?.includes(s)),
+          pattern: PATTERNS.find((p) => p === g.pattern),
         };
       });
       setState((s) => ({ ...s, garments: [...made, ...s.garments] }));
@@ -266,6 +269,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (patch.note !== undefined) safePatch.note = cleanText(patch.note, LIMITS.note);
       if (patch.mainColors) safePatch.mainColors = patch.mainColors.filter((c) => isHexColor(c.hex)).slice(0, 4);
       if (patch.accentColors) safePatch.accentColors = patch.accentColors.filter((c) => isHexColor(c.hex)).slice(0, 3);
+      if (patch.styles) safePatch.styles = STYLES.filter((s) => patch.styles?.includes(s));
+      if (patch.pattern) safePatch.pattern = PATTERNS.find((p) => p === patch.pattern);
       setState((s) => ({
         ...s,
         garments: s.garments.map((g) => (g.id === id ? { ...g, ...safePatch } : g)),

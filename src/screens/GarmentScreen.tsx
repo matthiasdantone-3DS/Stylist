@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
+import { StileFantasia } from "../components/Voto";
 import { Banner, ColorInput, Field, Sheet, SwatchChips, daysLeft, formatDate, useToast } from "../components/ui";
 import { useStore } from "../lib/store";
 import { colorName } from "../lib/color";
 import { renderShareImage, shareImage } from "../lib/share";
-import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
+import { GARMENT_TYPES, typeLabel, type GarmentType, type Pattern, type Style, type Swatch } from "../lib/types";
 
 export default function GarmentScreen({ id, onBack }: { id: string; onBack: () => void }) {
   const { state, updateGarment, deleteGarment, setLaundry, setWashed, sharePost } = useStore();
@@ -22,6 +23,9 @@ export default function GarmentScreen({ id, onBack }: { id: string; onBack: () =
   const [main, setMain] = useState<Swatch[]>(garment?.mainColors ?? []);
   const [accent, setAccent] = useState<Swatch[]>(garment?.accentColors ?? []);
 
+  const [styles, setStyles] = useState<Style[]>(garment?.styles ?? []);
+  const [pattern, setPattern] = useState<Pattern | undefined>(garment?.pattern);
+
   const [ideaText, setIdeaText] = useState("");
   const [visibility, setVisibility] = useState<"friends" | "onlyme">("friends");
 
@@ -32,11 +36,13 @@ export default function GarmentScreen({ id, onBack }: { id: string; onBack: () =
     setType(garment.type);
     setMain(garment.mainColors);
     setAccent(garment.accentColors);
+    setStyles(garment.styles ?? []);
+    setPattern(garment.pattern);
     setEditOpen(true);
   };
 
   const save = () => {
-    updateGarment(id, { name: name.trim() || typeLabel(type), note: note.trim(), type, mainColors: main, accentColors: accent, typeChecked: true });
+    updateGarment(id, { name: name.trim() || typeLabel(type), note: note.trim(), type, mainColors: main, accentColors: accent, typeChecked: true, styles, pattern });
     setEditOpen(false);
     toast("Capo aggiornato");
   };
@@ -108,6 +114,14 @@ export default function GarmentScreen({ id, onBack }: { id: string; onBack: () =
         <SwatchChips colors={garment.accentColors} emptyLabel="Nessun colore di accento" />
       </div>
 
+      <div className="card">
+        <h2>Stile e fantasia</h2>
+        <p style={{ margin: 0 }}>
+          {garment.styles?.length ? garment.styles.join(", ") : "Stile da scegliere"} ·{" "}
+          {garment.pattern ?? "fantasia da scegliere"}
+        </p>
+      </div>
+
       {garment.note && (
         <div className="card">
           <h2>Nota</h2>
@@ -158,6 +172,7 @@ export default function GarmentScreen({ id, onBack }: { id: string; onBack: () =
           <SwatchChips colors={accent} onRemove={(hex) => setAccent(accent.filter((c) => c.hex !== hex))} />
           <ColorInput onPick={(hex) => setAccent([...accent, { hex, name: colorName(hex) }])} />
         </Field>
+        <StileFantasia styles={styles} pattern={pattern} onStyles={setStyles} onPattern={setPattern} />
         <Field label="Nota">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Per esempio: regalo di mia sorella" />
         </Field>

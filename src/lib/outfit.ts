@@ -1,6 +1,6 @@
-import { isNeutral, pairScore, scoreColorSets } from "./color";
 import type { Garment, Outfit, Swatch } from "./types";
-import { slotOf, typeLabel } from "./types";
+import { slotOf } from "./types";
+import { valuta, type Voto } from "./voto";
 
 export type Proposal = {
   key: string;
@@ -20,74 +20,6 @@ const SLOT_HINTS: Record<string, string> = {
   shoes: "Aggiungi un paio di scarpe per completare l'outfit.",
 };
 
-function colorsOf(g: Garment): string[] {
-  const all = [...g.mainColors, ...g.accentColors].map((c) => c.hex);
-  return all.length ? all : ["#cccccc"];
-}
-
-function primaryColor(g: Garment): string {
-  return (g.mainColors[0] ?? { hex: "#cccccc" }).hex;
-}
-
-function accentOf(g: Garment): Swatch | undefined {
-  return g.accentColors[0];
-}
-
-const VOWELS = "aeiouàèéìòù";
-
-function article(name: string): string {
-  return VOWELS.includes(name[0]) ? "l'" : "il ";
-}
-
-function cap(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function describePair(a: Garment, b: Garment): string {
-  const ca = primaryColor(a);
-  const cb = primaryColor(b);
-  const na = isNeutral(ca);
-  const nb = isNeutral(cb);
-  const nameA = (a.mainColors[0] ?? { name: "colore" }).name;
-  const nameB = (b.mainColors[0] ?? { name: "colore" }).name;
-  const score = pairScore(ca, cb);
-  if (na && nb) return `${cap(article(nameA))}${nameA} e ${article(nameB)}${nameB} sono neutri e stanno bene insieme.`;
-  if (na || nb) {
-    const neutral = na ? nameA : nameB;
-    const other = na ? nameB : nameA;
-    return `${cap(article(neutral))}${neutral} è neutro e mette in risalto ${article(other)}${other}: un abbinamento sicuro.`;
-  }
-  if (score >= 0.85) return `${cap(article(nameA))}${nameA} e ${article(nameB)}${nameB} sono tonalità simili e si armonizzano.`;
-  return `${cap(article(nameA))}${nameA} e ${article(nameB)}${nameB} danno un contrasto deciso ma equilibrato.`;
-}
-
-function accentSentence(garments: Garment[]): string {
-  for (const g of garments) {
-    const acc = accentOf(g);
-    if (acc && !isNeutral(acc.hex)) return `${cap(article(acc.name))}${acc.name} dà un tocco di colore.`;
-  }
-  return "";
-}
-
-function scoreOutfit(items: Garment[]): number {
-  let score = 0.6;
-  const pairs: number[] = [];
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      pairs.push(scoreColorSets(colorsOf(items[i]), colorsOf(items[j])));
-    }
-  }
-  if (pairs.length) score = pairs.reduce((a, b) => a + b, 0) / pairs.length;
-
-  // Prefer complete outfits and reward a neutral base.
-  score += items.length * 0.02;
-  const neutrals = items.filter((g) => isNeutral(primaryColor(g))).length;
-  if (neutrals >= 1) score += 0.06;
-  const strong = items.filter((g) => !isNeutral(primaryColor(g))).length;
-  if (strong >= 3) score -= 0.12;
-  return score;
-}
-
 function shuffle<T>(list: T[], seed: number): T[] {
   const arr = [...list];
   let s = seed || 1;
@@ -97,6 +29,28 @@ function shuffle<T>(list: T[], seed: number): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+type Candidate = { items: Garment[]; voto: Voto };
+
+/** Le migliori combinazioni, senza ripetere la stessa base. L'ultimo posto va a un abbinamento insolito, se c'è. */
+function choose(pool: Candidate[], max = 6): Candidate[] {
+  const base = (c: Candidate) =>
+    c.items
+      .filter((g) => slotOf(g.type) !== "shoes" && slotOf(g.type) !== "accessory")
+      .map((g) => g.id)
+      .join("|");
+  const seen = new Set<string>();
+  const different = pool.filter((c) => !seen.has(base(c)) && seen.add(base(c)));
+  const chosen = different.slice(0, max);
+  const unusual = pool.find((c) => c.voto.insolito);
+  if (unusual && !chosen.some((c) => c.voto.insolito)) {
+    const same = chosen.findIndex((c) => base(c) === base(unusual));
+    if (same >= 0) chosen.splice(same, 1);
+    else if (chosen.length === max) chosen.pop();
+    chosen.push(unusual);
+  }
+  return chosen;
 }
 
 export function availableGarments(garments: Garment[], now = Date.now()): Garment[] {
@@ -160,11 +114,12 @@ export function buildOutfits(
     };
   }
 
+  // Un outfit è completo con le scarpe: si lasciano fuori solo se non ce ne sono di disponibili.
+  const shoeOptions: (Garment | null)[] = shoes.length ? shoes : [null];
   const combos: Garment[][] = [];
   for (const top of tops) {
     for (const bottom of bottoms) {
       const base = [top, bottom];
-      const shoeOptions = [null, ...shoes];
       for (const shoe of shoeOptions) {
         const withShoes = shoe ? [...base, shoe] : base;
         const accOptions = [null, ...accessories];
@@ -175,7 +130,7 @@ export function buildOutfits(
     }
   }
   for (const dress of fulls) {
-    for (const shoe of [null, ...shoes]) {
+    for (const shoe of shoeOptions) {
       const base = shoe ? [dress, shoe] : [dress];
       for (const acc of [null, ...accessories]) {
         combos.push(acc ? [...base, acc] : base);
@@ -183,37 +138,22 @@ export function buildOutfits(
     }
   }
 
-  const scored = combos
-    .map((items) => ({ items, score: scoreOutfit(items) }))
-    .sort((a, b) => b.score - a.score)
-    .filter((c) => c.score >= 0.45);
-
   const seedNum = Math.floor(seed / 1000);
-  const pool = shuffle(scored, seedNum);
+  // Prima si mescola, poi si ordina: a parità di stelle "Mostra altri" cambia le proposte.
+  const pool = shuffle(combos, seedNum)
+    .map((items) => ({ items, voto: valuta(items) }))
+    .filter((c): c is Candidate => !!c.voto && c.voto.stelle > 0)
+    .sort((a, b) => b.voto.stelle - a.voto.stelle);
 
-  const chosen: Garment[][] = [];
-  const seen = new Set<string>();
-  for (const cand of pool) {
-    const key = cand.items.map((g) => g.id).sort().join("|");
-    if (seen.has(key)) continue;
-    // Keep the list varied: do not reuse the same top too often.
-    if (chosen.length >= 3 && new Set(chosen.flatMap((c) => c.map((g) => g.id))).size < 3) break;
-    seen.add(key);
-    chosen.push(cand.items);
-    if (chosen.length >= 6) break;
-  }
+  const chosen = choose(pool);
 
-  const proposals: Proposal[] = chosen.map((items, index) => {
-    const top = items.find((g) => slotOf(g.type) === "top") ?? items[0];
-    const bottom = items.find((g) => slotOf(g.type) === "bottom");
-    const base = bottom ? describePair(top, bottom) : `${typeLabel(top.type)}: la base dell'outfit.`;
-    const acc = accentSentence(items);
+  const proposals: Proposal[] = chosen.map(({ items, voto }, index) => {
     const colors: Swatch[] = [];
     for (const g of items) colors.push(...g.mainColors.slice(0, 2));
     return {
       key: `${items.map((g) => g.id).sort().join("|")}#${index}`,
       garmentIds: items.map((g) => g.id),
-      explanation: [base, acc].filter(Boolean).join(" "),
+      explanation: voto.spiegazione,
       colors: colors.slice(0, 4),
     };
   });
@@ -233,7 +173,7 @@ export function buildOutfits(
   if (!all.length) {
     return {
       kind: "missing",
-      message: "Non riesco a creare un abbinamento con questi capi.",
+      message: "Nessuna combinazione arriva a 3 stelle con questi capi.",
       hints: hints.length ? hints : ["Aggiungi un capo per la parte alta e uno per la parte bassa."],
     };
   }

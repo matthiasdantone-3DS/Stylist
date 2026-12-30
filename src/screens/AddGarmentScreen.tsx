@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { StileFantasia } from "../components/Voto";
 import { Banner, ColorInput, Field, Spinner, SwatchChips, useToast } from "../components/ui";
 import {
   analyzeBox,
@@ -13,7 +14,7 @@ import {
 } from "../lib/analyze";
 import { colorName } from "../lib/color";
 import { useStore } from "../lib/store";
-import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
+import { GARMENT_TYPES, typeLabel, type GarmentType, type Pattern, type Style, type Swatch } from "../lib/types";
 import { checkImageFile, isImageDataUrl, isSafeUrl, MAX_IMAGE_BYTES } from "../lib/validate";
 
 type Draft = {
@@ -27,6 +28,8 @@ type Draft = {
   include: boolean;
   name: string;
   note: string;
+  styles: Style[];
+  pattern: Pattern | undefined;
 };
 
 export default function AddGarmentScreen({
@@ -65,6 +68,8 @@ export default function AddGarmentScreen({
     include: true,
     name: "Nuovo capo",
     note: "",
+    styles: [],
+    pattern: undefined,
   });
 
   const analyze = async (img: HTMLImageElement, quality: ReturnType<typeof checkQuality>) => {
@@ -88,6 +93,8 @@ export default function AddGarmentScreen({
         include: true,
         name: `${typeLabel(type)}${boxes.length > 1 ? ` ${i + 1}` : ""}`,
         note: "",
+        styles: [],
+        pattern: undefined,
       };
     });
     setDrafts(next);
@@ -203,6 +210,8 @@ export default function AddGarmentScreen({
         note: d.note.trim(),
         status: "available" as const,
         typeChecked: d.typeConfident,
+        styles: d.styles,
+        pattern: d.pattern,
       }))
     );
     toast(chosen.length === 1 ? "Capo aggiunto al guardaroba" : `${chosen.length} capi aggiunti al guardaroba`);
@@ -366,6 +375,13 @@ export default function AddGarmentScreen({
                   onPick={(hex) => update(d.key, { accent: [...d.accent, { hex, name: colorName(hex) }] })}
                 />
               </Field>
+
+              <StileFantasia
+                styles={d.styles}
+                pattern={d.pattern}
+                onStyles={(styles) => update(d.key, { styles })}
+                onPattern={(pattern) => update(d.key, { pattern })}
+              />
 
               <Field label="Nota">
                 <textarea

@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { VotoOutfit } from "../components/Voto";
 import { Banner, Collage, Dots, Sheet, useToast } from "../components/ui";
 import type { View } from "../App";
 import { availableGarments } from "../lib/outfit";
 import { renderShareImage, shareImage } from "../lib/share";
 import { useStore } from "../lib/store";
-import { slotOf, typeLabel, type Outfit } from "../lib/types";
+import { slotOf, typeLabel, type Garment, type Outfit } from "../lib/types";
 
 export default function SavedOutfitsScreen({ navigate }: { navigate: (v: View) => void }) {
   const { state, deleteOutfit, saveOutfit } = useStore();
@@ -82,6 +83,7 @@ export default function SavedOutfitsScreen({ navigate }: { navigate: (v: View) =
             <p className="muted small" style={{ margin: "0 0 10px" }}>
               {garments.filter(Boolean).map((g) => g!.name).join(", ")}
             </p>
+            <VotoOutfit garments={garments.filter((g): g is Garment => !!g)} />
             <p style={{ margin: "0 0 12px" }}>{o.explanation}</p>
 
             {missing.length > 0 && (

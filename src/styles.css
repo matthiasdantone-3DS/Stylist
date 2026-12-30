@@ -772,3 +772,70 @@ textarea {
 .hero-top {
   margin-bottom: 14px;
 }
+
+.voto {
+  margin: 0 0 12px;
+}
+
+.voto summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.voto summary::-webkit-details-marker {
+  display: none;
+}
+
+.voto summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.voto[open] summary::after {
+  content: "▴";
+}
+
+.voto-stelle {
+  color: #d9920a;
+  font-size: 1.25rem;
+  letter-spacing: 1px;
+}
+
+.voto-stelle span {
+  color: var(--line);
+}
+
+.voto-riga {
+  display: grid;
+  grid-template-columns: 70px 1fr 70px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+
+.voto-riga > span:last-child {
+  text-align: right;
+}
+
+.voto-riga div {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.voto-riga i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.voto p {
+  margin: 8px 0 0;
+}

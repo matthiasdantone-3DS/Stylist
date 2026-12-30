@@ -13,12 +13,13 @@ https://matthiasdantone-3ds.github.io/Stylist/
 npm install
 npm run dev     # http://localhost:3000
 npm run build   # controllo dei tipi e build nella cartella dist
+npm run prova   # controllo del voto in stelle
 ```
 
 ## Funzioni
 
 - **Guardaroba**: foto del capo, tipo e colori principali e di accento trovati da soli.
-- **Outfit**: almeno 3 proposte con una spiegazione; salvataggio e condivisione come immagine.
+- **Outfit**: almeno 3 proposte con voto in stelle (colori, stile, fantasie) e una spiegazione; salvataggio e condivisione come immagine.
 - **Lavaggio**: 1 o 2 settimane; il capo torna disponibile da solo.
 - **Amici**: bacheca con "mi piace" e commenti, visibilità "amici" o "solo io".
 - **Idee · Profumo per occasione**: consiglio di famiglia olfattiva, note e intensità per scuola, lavoro,
