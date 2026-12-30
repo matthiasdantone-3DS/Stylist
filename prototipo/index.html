@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il mio guardaroba</title>
+<meta name="claude:search" content="App guardaroba (armadio digitale) in italiano, pensata per il telefono. Si aggiungono foto e schede dei vestiti e l'app propone tre outfit alla volta per occasione e stagione, con un voto in stelle basato su regole di armonia. Si possono votare e salvare nei preferiti. Aspetto giallo metro da sarto, nero e blu cobalto.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#1b1a16,#f5f1e4);--mut:light-dark(#5f5b50,#b5af9d);--line:light-dark(#dcd8cc,#3a372d);--tile:light-dark(#efede6,#26241d);--blu:light-dark(#2340d2,#92a4ff);--sublu:light-dark(#fff,#12132a);--giallo:#ffd42e;--nero:#1b1a16;--err:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:700}h2{font-size:24px;line-height:1.15;font-weight:700}h3{font-size:18px;line-height:1.25;font-weight:600}
+.w{max-width:1160px;margin:auto;padding-inline:16px}.mut{color:var(--mut)}.pic{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 16px;font-weight:600}
+button.p{background:var(--blu);border-color:var(--blu);color:var(--sublu)}button.r{color:var(--err)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--giallo);color:var(--nero);padding:22px 0 30px;position:relative}
+header::after{content:"";position:absolute;inset:auto 0 0;height:16px;background:repeating-linear-gradient(90deg,var(--nero) 0 1.5px,transparent 1.5px 60px) 0 100%/100% 16px no-repeat,repeating-linear-gradient(90deg,var(--nero) 0 1.5px,transparent 1.5px 12px) 0 100%/100% 8px no-repeat}
+header p{margin-top:6px;font-weight:500}
+#avviso{background:var(--nero);color:#fff;padding:10px 0;font-weight:500}#avviso .f{justify-content:space-between}#avviso button{background:none;color:#fff;border-color:#fff}
+</style>
+<header><div class="w"><h1 id="titolo">Outfit</h1><p id="sotto">Carico il guardaroba…</p></div></header>
+<div id="avviso" hidden role="status"><div class="w f"><span id="avvisoT"></span><button id="avvisoB" hidden></button></div></div>
+
+<style>
+main{padding-block:20px 32px}
+.gr{display:grid;gap:14px;margin-bottom:20px}
+fieldset{border:0;padding:0;margin:0}legend,.et{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch label{position:relative;cursor:pointer}.ch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ch span{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:8px;font-weight:500}
+.ch span::first-letter,.cap::first-letter{text-transform:uppercase}
+.ch input:checked+span{background:var(--giallo);border-color:var(--giallo);color:var(--nero);font-weight:600}
+.ch input:focus-visible+span{outline:3px solid var(--blu);outline-offset:2px}
+.ch i{width:20px;height:20px;border-radius:50%;border:1px solid #0004;flex:none}
+#outfit,#pref{display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin-block:20px}
+.o{display:flex;flex-direction:column;gap:12px}
+.look{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;border-radius:12px;overflow:hidden}
+.t{background:var(--tile);display:grid;place-items:center;overflow:hidden;grid-column:span 3;height:190px;border:0;border-radius:0;padding:0}
+.look .s{height:118px}.t img{width:100%;height:100%;object-fit:cover}.t svg{width:82%;height:86%}
+.st{display:flex;align-items:center;gap:10px;border:0;padding:0;background:none;text-align:start}.st svg{width:122px;height:24px;flex:none}
+.ins{background:var(--blu);color:var(--sublu);border-radius:6px;padding:2px 10px;font-weight:600;font-size:14px}
+.pt{display:grid;gap:8px;padding:12px;background:var(--tile);border-radius:8px}
+.pt div{display:grid;grid-template-columns:68px 1fr max-content;gap:10px;align-items:center;font-size:15px}.pt b{text-align:end}
+.pt i{height:14px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--nero) 0 1px,transparent 1px 9px) 0 100%/100% 6px no-repeat,var(--giallo)}
+.pt u{background:light-dark(#d9d5c8,#3d3a30);border-radius:2px;display:flex}
+.o .f{margin-top:auto}.o button[aria-pressed=true]{background:var(--giallo);border-color:var(--giallo);color:var(--nero)}
+.vuoto{display:grid;gap:14px;justify-items:start;padding:8px 0 24px;max-width:560px}.vuoto svg{width:100%;height:auto}
+#griglia{display:grid;gap:14px 10px;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));margin-top:18px}
+#griglia button{padding:0;border:0;background:none;text-align:start;font-weight:500;line-height:1.25;display:grid;gap:6px;align-content:start;position:relative}
+#griglia .t{grid-column:auto;width:100%;height:auto;aspect-ratio:4/5;border-radius:10px}
+#griglia em{position:absolute;top:6px;left:6px;font-style:normal;font-size:13px;font-weight:600;background:var(--giallo);color:var(--nero);border-radius:5px;padding:2px 7px}
+.fil{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.fil label{font-size:14px;font-weight:600}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;max-width:220px;border:0;border-radius:0;display:grid;justify-items:center;gap:2px;font-size:14px;padding:8px 4px;color:var(--mut);background:none;min-height:60px}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--ink);box-shadow:inset 0 4px var(--giallo)}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,600px);max-width:100%;max-height:100%;height:100%;margin:0 auto}
+@media(min-width:640px){dialog{height:auto;max-height:92%;margin:auto;border-radius:14px}}
+dialog::backdrop{background:#000a}
+#scheda{display:grid;gap:20px;padding:16px 16px 0}
+#scheda .foto{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center}#scheda .foto .t{grid-column:auto;height:160px;border-radius:10px;width:130px}
+.az{position:sticky;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);margin-inline:-16px;padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap}.az .p{flex:1}
+#errore{color:var(--err);font-weight:600}
+</style>
+<main class="w">
+<section id="v-outfit">
+  <div id="outfitVuoto" class="vuoto" hidden></div>
+  <div id="outfitPieno" hidden>
+    <div class="gr">
+      <fieldset><legend>Occasione</legend><div class="ch" id="cOcc"></div></fieldset>
+      <fieldset><legend>Stagione</legend><div class="ch" id="cSta"></div></fieldset>
+      <label><span class="et">Parti da un capo</span><select id="daCapo"></select></label>
+      <div class="ch"><label><input type="checkbox" id="insoliti"><span>Solo abbinamenti insoliti</span></label></div>
+    </div>
+    <p id="nota" role="status"></p>
+    <div id="outfit"></div>
+    <button class="p" id="altri">Proponi altri tre</button>
+  </div>
+</section>
+<section id="v-guardaroba" hidden>
+  <div class="f"><button class="p" id="addFoto">Aggiungi foto</button><button id="addMano">Aggiungi senza foto</button></div>
+  <input type="file" id="files" accept="image/*" multiple hidden>
+  <p class="mut pic" style="margin-top:10px">Un capo per foto, appoggiato su uno sfondo neutro e con luce naturale.</p>
+  <div class="fil"><label>Categoria<select id="fCat"></select></label><label>Colore<select id="fCol"></select></label><label>Stagione<select id="fSta"></select></label></div>
+  <div id="griglia"></div><p id="grigliaNo" class="mut" style="margin-top:14px"></p>
+</section>
+<section id="v-preferiti" hidden><p id="prefNo" class="mut"></p><div id="pref"></div></section>
+</main>
+<nav aria-label="Sezioni">
+<button data-v="outfit"><svg viewBox="0 0 24 24"><path d="M12 8a2.5 2.5 0 1 0-2.5-2.5M12 8v2l9 6.5c1 .8.5 2.5-1 2.5H4c-1.500 0-2-1.700-1-2.500L12 10"/></svg>Outfit</button>
+<button data-v="guardaroba"><svg viewBox="0 0 24 24"><path d="M4 3h16v17H4zM12 3v17M9.500 11v2M14.500 11v2M6 20v2M18 20v2"/></svg>Guardaroba</button>
+<button data-v="preferiti"><svg viewBox="0 0 24 24"><path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 14.500 12 20 12 20z"/></svg>Preferiti</button>
+</nav>
+<dialog id="dlg" aria-labelledby="dlgT"><form id="scheda" novalidate>
+  <h2 id="dlgT">Scheda del capo</h2>
+  <div class="foto"><div class="t" id="sFoto"></div><div style="display:grid;gap:8px"><button type="button" id="cambia">Scegli foto</button><button type="button" id="leggi">Leggi la foto con Claude</button><p id="sStato" class="pic mut" role="status"></p></div></div>
+  <input type="file" id="file1" accept="image/*" hidden>
+  <label><span class="et">Nome (facoltativo)</span><input type="text" id="sNome" maxlength="80" placeholder="Camicia di lino azzurra"></label>
+  <fieldset><legend>Categoria</legend><div class="ch" id="sCat"></div></fieldset>
+  <fieldset><legend>Colore principale</legend><div class="ch" id="sCol"></div></fieldset>
+  <fieldset><legend>Colore secondario</legend><div class="ch" id="sCol2"></div></fieldset>
+  <fieldset><legend>Fantasia</legend><div class="ch" id="sFan"></div></fieldset>
+  <fieldset><legend>Stile (anche più di uno)</legend><div class="ch" id="sSti"></div></fieldset>
+  <fieldset><legend>Stagione (anche più di una)</legend><div class="ch" id="sSta"></div></fieldset>
+  <button type="button" id="usa">Crea outfit con questo capo</button>
+  <p id="errore" role="alert"></p>
+  <div class="az"><button type="button" id="elimina" class="r">Elimina</button><button type="button" id="chiudi">Annulla</button><button class="p" id="salva">Salva</button></div>
+</form></dialog>
+<script src="regole.js"></script>
+<script>
+{
+const { REGOLE, valuta, spiega, proponi } = Regole;
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HEX = { bianco: '#f7f5ef', nero: '#282624', grigio: '#8f9296', beige: '#d8c3a0', marrone: '#70492e', 'blu scuro': '#1f2d4f', rosso: '#c8322b', arancione: '#e7792b', giallo: '#f0c22f', verde: '#3f7d4e', azzurro: '#7db4dd', viola: '#7a559f', rosa: '#e79bb3' };
+const COLORI = Object.keys(HEX), T = ['casual'], E = ['elegante'], S = ['sportivo'], F = ['fredda', 'mezza stagione'], C = ['calda', 'mezza stagione'], X = REGOLE.stagioni;
+const ESEMPI = [
+  ['Camicia azzurra', 'sopra', 'azzurro', '', 'tinta unita', [...T, ...E], X], ['Maglietta bianca', 'sopra', 'bianco', '', 'tinta unita', T, X],
+  ['Camicia rossa a quadri', 'sopra', 'rosso', 'nero', 'quadri', T, F], ['Maglione verde', 'sopra', 'verde', '', 'tinta unita', T, F],
+  ['Maglia a righe', 'sopra', 'bianco', 'blu scuro', 'righe', T, X], ['Maglietta tecnica', 'sopra', 'arancione', '', 'tinta unita', S, X],
+  ['Pantaloni beige', 'sotto', 'beige', '', 'tinta unita', T, X], ['Jeans blu scuro', 'sotto', 'blu scuro', '', 'tinta unita', T, X],
+  ['Pantaloni neri', 'sotto', 'nero', '', 'tinta unita', E, X], ['Pantaloni verdi', 'sotto', 'verde', '', 'tinta unita', T, X], ['Pantaloni da corsa', 'sotto', 'grigio', '', 'tinta unita', S, X],
+  ['Sneakers bianche', 'scarpe', 'bianco', '', 'tinta unita', [...T, ...S], X], ['Scarpe nere eleganti', 'scarpe', 'nero', '', 'tinta unita', E, X],
+  ['Cappotto grigio', 'strato esterno', 'grigio', '', 'tinta unita', [...T, ...E], F], ['Giacca a vento', 'strato esterno', 'giallo', '', 'tinta unita', [...S, ...T], F],
+  ['Borsa marrone', 'accessorio', 'marrone', '', 'tinta unita', [...T, ...E], X]
+].map((a, i) => ({ id: 'es' + i, nome: a[0], categoria: a[1], colore: a[2], colore2: a[3], fantasia: a[4], stili: a[5], stagioni: a[6], pronto: true }));
+
+const mese = new Date().getMonth() + 1;
+const st = { v: 'outfit', occ: 'tempo libero', sta: mese >= 11 || mese <= 3 ? 'fredda' : mese >= 6 && mese <= 9 ? 'calda' : 'mezza stagione', capo: '', ins: false, demo: false, bozza: null, nuovo: false };
+let db = null, assets = null, sample = null, carico = 'attesa';
+let veri = [], voti = {}, pref = {}, proposti = {}, ris = null;
+let demoVoti = {}, demoPref = {}, demoProp = {};
+const visti = new Set(), aperti = new Set(), inLettura = new Set();
+const capi = () => st.demo ? ESEMPI : veri;
+const pronti = () => capi().filter(c => c.pronto && completo(c));
+const V = () => st.demo ? demoVoti : voti, PR = () => st.demo ? demoPref : pref;
+const completo = c => !!(c.categoria && c.colore && c.fantasia && c.stili?.length && c.stagioni?.length);
+const nomeDi = c => c.nome || [c.categoria, c.colore].filter(Boolean).join(' ') || 'Capo da completare';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* Disegni */
+let n = 0;
+const FORMA = {
+  'sopra': ['M35 14 14 26 6 48 20 53 26 43V88H74V43L80 53 94 48 86 26 65 14Q50 28 35 14Z', '<path d="M50 24V88"/>'],
+  'sotto': ['M29 8H71L79 93H57L50 38 43 93H21Z', '<path d="M28 17H72M50 17V38"/>'],
+  'capo intero': ['M35 7H41Q50 24 59 7H65L68 39 85 93H15L32 39Z', '<path d="M32 40H68"/>'],
+  'strato esterno': ['M36 9 16 19 6 63 20 67 27 42 25 95H75L73 42 80 67 94 63 84 19 64 9 50 32Z', '<path d="M50 32V95M36 9 41 38 50 32 59 38 64 9M33 68H42M58 68H67"/>'],
+  'scarpe': ['M8 34Q9 29 16 31L36 29Q43 43 60 47L82 53Q94 57 93 71H8Z', '<path d="M8 63H93" stroke-width="5" stroke="#fffc"/><path d="M39 37 47 32M46 43 54 38M54 47 61 42"/>'],
+  'accessorio': ['M18 38H82L88 88H12Z', '<path d="M34 46V28Q34 12 50 12T66 28V46M15 58H85"/>']
+};
+function disegno(c) {
+  const [d, linee] = FORMA[c.categoria] || FORMA.sopra, k = 'g' + (++n), a = HEX[c.colore] || '#bbb', b = HEX[c.colore2] || (c.colore === 'bianco' ? '#8f9296' : '#ffffffb0');
+  const m = { righe: `<path d="M0 5H12" stroke="${b}" stroke-width="4"/>`, quadri: `<path d="M0 4H12M4 0V12" stroke="${b}" stroke-width="3" opacity=".75"/>`, stampa: `<circle cx="4" cy="4" r="2.400" fill="${b}"/><circle cx="10" cy="10" r="1.600" fill="${b}"/>` }[c.fantasia];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${k}l"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>${m ? `<pattern id="${k}p" width="12" height="12" patternUnits="userSpaceOnUse">${m}</pattern>` : ''}</defs><path d="${d}" fill="${a}"/>${m ? `<path d="${d}" fill="url(#${k}p)"/>` : ''}<path d="${d}" fill="url(#${k}l)" stroke="#0004" stroke-width="1"/><g fill="none" stroke="${c.colore === 'nero' || c.colore === 'blu scuro' ? '#fff5' : '#0005'}" stroke-width="1.500" stroke-linecap="round">${linee}</g></svg>`;
+}
+const immagine = c => c.foto ? `<img src="/_blob/${encodeURIComponent(c.foto)}" alt="${esc(nomeDi(c))}" loading="lazy">` : disegno(c);
+const stelline = k => `<svg viewBox="0 0 122 24" role="img" aria-label="${k} stelle su 5">${[0, 1, 2, 3, 4].map(i => `<path transform="translate(${i * 25})" d="M11 1l3.100 6.700 7.300.900-5.400 5 1.400 7.200L11 17.200l-6.400 3.600L6 13.600.6 8.600l7.300-.9z" fill="${i < k ? '#ffc800' : 'none'}" stroke="${i < k ? '#a37500' : 'currentColor'}" stroke-width="1.200" opacity="${i < k ? 1 : .4}"/>`).join('')}</svg>`;
+
+function chip(box, nome, valori, tipo, scelti, sw) {
+  $(box).innerHTML = valori.map((v, i) => `<label><input type="${tipo}" name="${nome}" id="${nome}-${i}" value="${esc(v)}" ${scelti.includes(v) ? 'checked' : ''}><span>${sw && v ? `<i style="background:${HEX[v]}"></i>` : ''}${esc(v || 'nessuno')}</span></label>`).join('');
+}
+const letti = nome => [...document.querySelectorAll(`[name="${nome}"]:checked`)].map(e => e.value);
+
+function avviso(t, b, fn) { $('avviso').hidden = !t; $('avvisoT').textContent = t || ''; $('avvisoB').hidden = !b; $('avvisoB').textContent = b || ''; $('avvisoB').onclick = fn || null; }
+let timer;
+function breve(t) { avviso(t); clearTimeout(timer); timer = setTimeout(barra, 4000); }
+function barra() {
+  if (st.demo) return avviso('Capi di esempio: qui non si salva niente.', 'Esci', () => { st.demo = false; st.ins = false; st.capo = ''; ris = null; visti.clear(); tutto(); });
+  const da = veri.filter(c => !c.pronto).length;
+  if (da && !coda) return avviso(da === 1 ? '1 capo da controllare' : da + ' capi da controllare', 'Controlla', prossimo);
+  avviso('');
+}
+function prossimo() { const c = veri.find(c => !c.pronto && !inLettura.has(c.id)); if (c) apri(c); }
+
+/* Schermate */
+function tutto() {
+  const titoli = { outfit: 'Outfit', guardaroba: 'Guardaroba', preferiti: 'Preferiti' };
+  $('titolo').textContent = titoli[st.v];
+  for (const k in titoli) $('v-' + k).hidden = k !== st.v;
+  document.querySelectorAll('nav button').forEach(b => b.dataset.v === st.v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const q = capi().length;
+  $('sotto').textContent = carico === 'attesa' && !st.demo ? 'Carico il guardaroba…' : q === 1 ? '1 capo nel guardaroba' : q + ' capi nel guardaroba';
+  if (!coda) barra();
+  if (st.v === 'outfit') vOutfit(); else if (st.v === 'guardaroba') vGuardaroba(); else vPreferiti();
+}
+function vOutfit() {
+  const vuoto = !capi().length;
+  $('outfitVuoto').hidden = !vuoto; $('outfitPieno').hidden = vuoto;
+  if (vuoto) {
+    const pronto = carico === 'ok', guasto = carico === 'errore';
+    $('outfitVuoto').innerHTML = `<div class="look" style="width:100%">${ESEMPI.filter((_, i) => [0, 6, 11, 13, 15].includes(i)).map((c, i) => `<div class="t ${i > 1 ? 's' : ''}" style="grid-column:span ${i > 1 ? 2 : 3}">${disegno(c)}</div>`).join('')}</div>
+    <h2>${guasto ? 'Non riesco ad aprire il guardaroba' : pronto ? 'Il guardaroba è vuoto' : 'Carico il guardaroba…'}</h2>
+    <p>${guasto ? 'Controlla la connessione e di aver aperto la pagina con il tuo account Claude, poi ricaricala.' : pronto ? 'Bastano una decina di capi per iniziare: almeno tre sopra, tre sotto e due paia di scarpe.' : 'Ci vuole qualche secondo.'}</p>
+    <div class="f">${pronto ? '<button class="p" id="vAdd">Aggiungi i primi capi</button>' : ''}<button id="vDemo">Prova con capi di esempio</button></div>`;
+    if ($('vAdd')) $('vAdd').onclick = () => vai('guardaroba');
+    $('vDemo').onclick = () => { st.demo = true; ris = null; visti.clear(); tutto(); };
+    return;
+  }
+  chip('cOcc', 'occ', Object.keys(REGOLE.occasioni), 'radio', [st.occ]);
+  chip('cSta', 'sta', REGOLE.stagioni, 'radio', [st.sta]);
+  if (st.capo && !pronti().some(c => c.id === st.capo)) st.capo = '';
+  $('daCapo').innerHTML = '<option value="">Qualsiasi capo</option>' + pronti().map(c => `<option value="${esc(c.id)}">${esc(nomeDi(c))}</option>`).join('');
+  $('daCapo').value = st.capo; $('insoliti').checked = st.ins;
+  if (!ris) genera(); else mostra();
+}
+function genera() {
+  const P = st.demo ? demoProp : proposti;
+  const o = { occasione: st.occ, stagione: st.sta, capoId: st.capo, soloInsoliti: st.ins, voti: V(), proposti: P, esclusi: visti };
+  ris = proponi(pronti(), o);
+  if (ris.motivo === 'finiti') { visti.clear(); ris = proponi(pronti(), o); ris.giro = true; }
+  ris.outfit.forEach(x => { visti.add(x.chiave); P[x.chiave] = (P[x.chiave] || 0) + 1; });
+  if (ris.outfit.length && !st.demo) salvaProposti();
+  aperti.clear(); mostra();
+}
+function mostra() {
+  const m = [...ris.avvisi], elenco = l => l.join(l.length > 2 ? ', ' : ' e ');
+  if (ris.motivo === 'mancano') m.push(`Per ${st.occ} nella stagione ${st.sta === 'mezza stagione' ? 'di mezzo' : st.sta} mancano capi di questo tipo: ${elenco(ris.mancano)}. Aggiungine o cambia scelta.`);
+  if (ris.motivo === 'capo') m.push('Il capo scelto non è adatto a questa occasione o stagione. Cambia scelta o correggi la sua scheda.');
+  if (ris.motivo === 'nessuno') m.push(st.ins ? 'Nessun abbinamento insolito arriva a 3 stelle. Togli il filtro o cambia occasione.' : 'Nessuna combinazione arriva a 3 stelle. Cambia occasione o stagione.');
+  if (ris.giro) m.push('Hai visto tutte le combinazioni: ricomincio dalle migliori.');
+  $('nota').textContent = m.join(' ');
+  $('altri').hidden = !ris.outfit.length;
+  $('outfit').innerHTML = ris.outfit.map((o, i) => carta(o, i, false)).join('');
+}
+function carta(o, i, salvato) {
+  const cs = o.capi, nn = cs.length - 2, voto = V()[o.chiave]?.voto || 0, cuore = !!PR()[o.chiave], k = (salvato ? 'p' : 'o') + o.chiave, ap = aperti.has(k), P = REGOLE.punti;
+  return `<article class="o" data-i="${i}"><div class="look">${cs.map((c, j) => `<button class="t ${j > 1 ? 's' : ''}" data-capo="${esc(c.id)}" aria-label="${esc(nomeDi(c))}" ${j > 1 ? `style="grid-column:span ${6 / nn}"` : ''}>${immagine(c)}</button>`).join('')}</div>
+  <div class="f"><button class="st" data-a="punti" aria-expanded="${ap}">${stelline(o.stelle)}<span>${o.totale} punti</span></button>${o.insolito ? '<span class="ins">Insolito</span>' : ''}</div>
+  ${ap ? `<div class="pt">${[['Colori', o.colori, P.colori.pieni], ['Stile', o.stile, P.stile.pieni], ['Fantasie', o.fantasie, P.fantasie.pieni]].map(r => `<div><span>${r[0]}</span><u><i style="width:${r[1] / r[2] * 100}%"></i></u><b>${r[1]} su ${r[2]}</b></div>`).join('')}</div>` : ''}
+  <h3>${esc(o.messaggio)}</h3><p>${esc(o.spiegazione)}</p><p class="mut pic">${cs.map(c => esc(nomeDi(c))).join(', ')}</p>
+  <div class="f">${salvato ? '<button data-a="salva">Togli dai preferiti</button>' : `<button data-a="salva" aria-pressed="${cuore}">${cuore ? 'Salvato' : 'Salva'}</button><button data-a="si" aria-pressed="${voto > 0}">Mi piace</button><button data-a="no">Non mi piace</button>`}</div></article>`;
+}
+function filtri() {
+  const sel = (id, v, t) => { const e = $(id), w = e.value; e.innerHTML = `<option value="">${t}</option>` + v.map(x => `<option>${x}</option>`).join(''); e.value = w; };
+  sel('fCat', REGOLE.categorie, 'Tutte'); sel('fCol', COLORI, 'Tutti'); sel('fSta', REGOLE.stagioni, 'Tutte');
+}
+function vGuardaroba() {
+  const a = $('fCat').value, b = $('fCol').value, c = $('fSta').value;
+  const l = capi().filter(x => (!a || x.categoria === a) && (!b || x.colore === b || x.colore2 === b) && (!c || x.stagioni?.includes(c))).sort((x, y) => (x.pronto ? 1 : 0) - (y.pronto ? 1 : 0) || REGOLE.categorie.indexOf(x.categoria) - REGOLE.categorie.indexOf(y.categoria));
+  $('griglia').innerHTML = l.map(x => `<button data-capo="${esc(x.id)}"><span class="t">${immagine(x)}</span>${x.pronto ? '' : `<em>${inLettura.has(x.id) ? 'Leggo…' : 'Da controllare'}</em>`}<span class="cap">${esc(nomeDi(x))}</span></button>`).join('');
+  $('grigliaNo').textContent = l.length ? '' : capi().length ? 'Nessun capo con questi filtri.' : carico === 'ok' ? 'Qui compariranno i tuoi vestiti.' : carico === 'errore' ? 'Non riesco ad aprire il guardaroba: ricarica la pagina.' : 'Carico il guardaroba…';
+  $('addFoto').disabled = !!coda || (!st.demo && !(db && assets));
+  $('addMano').disabled = !st.demo && !db;
+}
+let listaPref = [];
+function vPreferiti() {
+  let persi = 0;
+  listaPref = Object.values(PR()).sort((a, b) => b.creato - a.creato).map(p => {
+    const cs = p.ids.map(id => capi().find(c => c.id === id)).filter(c => c && completo(c));
+    if (cs.length < p.ids.length) { persi++; if (!cs.length) return null; }
+    const v = valuta(cs); if (v.escluso) return { capi: cs, chiave: p.chiave, stelle: 0, totale: 0, colori: 0, stile: 0, fantasie: 0, messaggio: 'Dopo le ultime correzioni non rispetta più le regole', spiegazione: '' };
+    return { capi: cs, chiave: p.chiave, ...v, spiegazione: spiega(cs, v) };
+  }).filter(Boolean);
+  $('prefNo').textContent = !listaPref.length ? 'Gli outfit che salvi compaiono qui.' : persi ? 'In alcuni outfit manca un capo che hai eliminato.' : '';
+  $('pref').innerHTML = listaPref.map((o, i) => carta(o, i, true)).join('');
+}
+function vai(v) { st.v = v; tutto(); scrollTo(0, 0); }
+
+/* Salvataggi: uno alla volta */
+let fila = Promise.resolve();
+const scrivi = f => { const p = fila.then(f); fila = p.catch(() => {}); return p; };
+const guasto = e => { console.log('salvataggio', e?.code, e?.message); breve('Salvataggio non riuscito. Riprova tra poco.'); };
+let tProp;
+function salvaProposti() {
+  clearTimeout(tProp);
+  tProp = setTimeout(() => { const l = Object.entries(proposti).slice(-400); if (db) scrivi(() => db.doc('stato/proposti').set({ mappa: Object.fromEntries(l) })).catch(() => {}); }, 1500);
+}
+function azione(a, o, salvato) {
+  const k = o.chiave;
+  if (a === 'punti') { const q = (salvato ? 'p' : 'o') + k; aperti.has(q) ? aperti.delete(q) : aperti.add(q); return salvato ? vPreferiti() : mostra(); }
+  if (a === 'salva') {
+    const M = PR(), c = M[k], d = { chiave: k, ids: o.capi.map(x => x.id), creato: Date.now() };
+    if (c) delete M[k]; else M[k] = d;
+    if (!st.demo) scrivi(() => c ? db.doc('preferiti/' + k).delete() : db.doc('preferiti/' + k).set(d)).catch(guasto);
+  } else {
+    const M = V(), val = a === 'si' ? 1 : -1, via = M[k]?.voto === val, d = { voto: val, ids: k.split('_') };
+    if (via) delete M[k]; else M[k] = d;
+    if (!st.demo) scrivi(() => via ? db.doc('voti/' + k).delete() : db.doc('voti/' + k).set(d)).catch(guasto);
+    if (val < 0) { ris.outfit = ris.outfit.filter(x => x.chiave !== k); if (!ris.outfit.length) return genera(); breve('Non te lo ripropongo più.'); }
+  }
+  salvato ? vPreferiti() : mostra();
+}
+
+/* Foto */
+async function riduci(file) {
+  const u = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = u; await im.decode();
+    const s = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('foto')), 'image/jpeg', .85));
+  } finally { URL.revokeObjectURL(u); }
+}
+async function riconosci(blob) {
+  const r = await sample.json(`Nella foto c'è un solo capo d'abbigliamento, appoggiato. Ignora lo sfondo e descrivi il capo. Rispondi solo con un oggetto JSON con questi campi:
+"nome": descrizione breve in italiano, massimo 5 parole;
+"categoria": uno tra ${JSON.stringify(REGOLE.categorie)} ("sopra" = parte alta come magliette, camicie, maglioni; "sotto" = pantaloni e gonne; "capo intero" = vestiti e tute intere; "strato esterno" = giacche e cappotti);
+"colore": colore dominante, uno tra ${JSON.stringify(COLORI)};
+"colore2": secondo colore solo se ben visibile, dallo stesso elenco, altrimenti "";
+"fantasia": uno tra ${JSON.stringify(REGOLE.fantasie)};
+"stili": elenco di uno o più tra ${JSON.stringify(REGOLE.stili)};
+"stagioni": elenco di una o più tra ${JSON.stringify(REGOLE.stagioni)}.
+Usa "azzurro" per i blu chiari e medi, "blu scuro" per blu notte e jeans scuri.`, { images: [blob], cache: false });
+  const uno = (v, l) => l.includes(v) ? v : '', molti = (v, l) => Array.isArray(v) ? l.filter(x => v.includes(x)) : [];
+  const d = { nome: String(r?.nome || '').slice(0, 80), categoria: uno(r?.categoria, REGOLE.categorie), colore: uno(r?.colore, COLORI), colore2: uno(r?.colore2, COLORI), fantasia: uno(r?.fantasia, REGOLE.fantasie), stili: molti(r?.stili, REGOLE.stili), stagioni: molti(r?.stagioni, REGOLE.stagioni) };
+  if (d.colore2 === d.colore) d.colore2 = '';
+  return d;
+}
+let coda = false;
+const VUOTO = { nome: '', categoria: '', colore: '', colore2: '', fantasia: 'tinta unita', stili: [], stagioni: [] };
+async function aggiungi(files) {
+  if (!files.length) return;
+  if (st.demo) return breve('Esci dagli esempi per aggiungere le tue foto.');
+  coda = true; vGuardaroba();
+  let leggo = !!sample, falliti = 0, limite = '';
+  for (let i = 0; i < files.length; i++) {
+    const prima = `Foto ${i + 1} di ${files.length}: `;
+    try {
+      avviso(prima + 'carico'); clearTimeout(timer);
+      const blob = await riduci(files[i]), a = await assets.upload(blob), id = uid(), base = { ...VUOTO, foto: a.id, pronto: false, creato: Date.now() };
+      if (leggo) inLettura.add(id);
+      await scrivi(() => db.doc('capi/' + id).set(base));
+      if (leggo) {
+        avviso(prima + 'leggo il capo');
+        try { const d = await riconosci(blob); await scrivi(() => db.doc('capi/' + id).set({ ...base, ...d })); }
+        catch (e) { console.log('lettura', e?.code, e?.message); if (['not_granted', 'rate_limited'].includes(e?.code)) { leggo = false; limite = ' La lettura con Claude si è fermata: completa le schede a mano o riprova più tardi.'; } }
+        inLettura.delete(id);
+      }
+    } catch (e) { falliti++; console.log('foto', e?.code, e?.message); }
+  }
+  coda = false; inLettura.clear(); tutto();
+  if (falliti || limite) { avviso((falliti ? (falliti === 1 ? '1 foto non caricata, riprova.' : falliti + ' foto non caricate, riprova.') : '') + limite, 'Ho capito', barra); }
+}
+
+/* Scheda */
+let caricata = '', blobScheda = null, conferma = false;
+function apri(c, nuovo) {
+  if (inLettura.has(c.id)) return breve('Sto ancora leggendo questa foto.');
+  st.bozza = JSON.parse(JSON.stringify({ ...VUOTO, ...c })); st.nuovo = !!nuovo; caricata = ''; blobScheda = null;
+  riempi(); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0;
+}
+function riempi() {
+  const b = st.bozza;
+  $('dlgT').textContent = st.nuovo ? 'Nuovo capo' : b.pronto ? 'Scheda del capo' : 'Controlla il capo';
+  $('salva').textContent = b.pronto || st.nuovo ? 'Salva' : 'Conferma'; $('elimina').hidden = st.nuovo; $('elimina').textContent = 'Elimina'; conferma = false;
+  $('usa').hidden = !b.pronto || st.nuovo; $('errore').textContent = ''; $('sStato').textContent = '';
+  $('cambia').hidden = st.demo || !assets; $('cambia').textContent = b.foto ? 'Cambia foto' : 'Scegli foto';
+  $('sNome').value = b.nome; campi();
+}
+function campi() {
+  const b = st.bozza;
+  chip('sCat', 'cat', REGOLE.categorie, 'radio', [b.categoria]); chip('sCol', 'col', COLORI, 'radio', [b.colore], true); chip('sCol2', 'col2', ['', ...COLORI], 'radio', [b.colore2 || ''], true);
+  chip('sFan', 'fan', REGOLE.fantasie, 'radio', [b.fantasia]); chip('sSti', 'sti', REGOLE.stili, 'checkbox', b.stili); chip('sSta', 'stg', REGOLE.stagioni, 'checkbox', b.stagioni);
+  foto();
+}
+function foto() { $('sFoto').innerHTML = immagine(st.bozza); $('leggi').hidden = st.demo || !sample || !st.bozza.foto; }
+function raccogli() {
+  const b = st.bozza; if (!b) return;
+  Object.assign(b, { nome: $('sNome').value.trim(), categoria: letti('cat')[0] || '', colore: letti('col')[0] || '', colore2: letti('col2')[0] || '', fantasia: letti('fan')[0] || '', stili: letti('sti'), stagioni: letti('stg') });
+  if (b.colore2 === b.colore) b.colore2 = '';
+}
+function chiudi() { if (caricata && assets) assets.delete(caricata).catch(() => {}); caricata = ''; st.bozza = null; if ($('dlg').open) $('dlg').close(); }
+$('scheda').addEventListener('change', e => { if (e.target.type !== 'file') { raccogli(); foto(); } });
+$('scheda').addEventListener('submit', async e => {
+  e.preventDefault(); raccogli();
+  const b = st.bozza, m = [['categoria', b.categoria], ['colore principale', b.colore], ['fantasia', b.fantasia], ['stile', b.stili.length], ['stagione', b.stagioni.length]].filter(x => !x[1]).map(x => x[0]);
+  if (m.length) { $('errore').textContent = 'Manca ancora: ' + m.join(', ') + '.'; return; }
+  if (st.demo) { chiudi(); return breve('Negli esempi le modifiche non si salvano.'); }
+  const daCtrl = !b.pronto && !st.nuovo, { id, ...d } = b, vecchia = veri.find(c => c.id === id)?.foto;
+  d.pronto = true; $('salva').disabled = true;
+  try {
+    await scrivi(() => db.doc('capi/' + id).set(d));
+    veri = [...veri.filter(c => c.id !== id), { id, ...d }];
+    if (caricata && vecchia && vecchia !== d.foto) assets.delete(vecchia).catch(() => {});
+    caricata = ''; ris = null; visti.clear();
+    const altro = daCtrl && veri.find(c => !c.pronto && !inLettura.has(c.id));
+    if (altro) apri(altro); else { chiudi(); tutto(); }
+  } catch (x) { console.log(x?.code, x?.message); $('errore').textContent = 'Salvataggio non riuscito. Riprova tra poco.'; }
+  $('salva').disabled = false;
+});
+$('elimina').onclick = async () => {
+  if (st.demo) return breve('Negli esempi non si elimina niente.');
+  if (!conferma) { conferma = true; $('elimina').textContent = 'Elimina davvero'; return; }
+  const b = st.bozza, f = veri.find(c => c.id === b.id)?.foto;
+  try { await scrivi(() => db.doc('capi/' + b.id).delete()); veri = veri.filter(c => c.id !== b.id); if (f && assets) assets.delete(f).catch(() => {}); ris = null; chiudi(); tutto(); }
+  catch { $('errore').textContent = 'Eliminazione non riuscita. Riprova tra poco.'; }
+};
+$('chiudi').onclick = chiudi; $('dlg').addEventListener('cancel', e => { e.preventDefault(); chiudi(); });
+$('usa').onclick = () => { const id = st.bozza.id, c = st.bozza; st.capo = id; if (!c.stagioni.includes(st.sta)) st.sta = c.stagioni[0]; if (!REGOLE.occasioni[st.occ].some(s => c.stili.includes(s))) st.occ = Object.keys(REGOLE.occasioni).find(o => REGOLE.occasioni[o].some(s => c.stili.includes(s))); chiudi(); ris = null; visti.clear(); vai('outfit'); };
+$('cambia').onclick = () => $('file1').click();
+$('file1').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const id = st.bozza.id; $('sStato').textContent = 'Carico la foto…'; $('salva').disabled = true;
+  try {
+    const bl = await riduci(f), a = await assets.upload(bl);
+    if (st.bozza?.id !== id) { assets.delete(a.id).catch(() => {}); }
+    else { if (caricata) assets.delete(caricata).catch(() => {}); blobScheda = bl; caricata = st.bozza.foto = a.id; foto(); $('sStato').textContent = ''; }
+  } catch (x) { $('sStato').textContent = x?.code === 'unsupported_type' ? x.message : 'Foto non caricata. Riprova.'; }
+  $('salva').disabled = false;
+};
+$('leggi').onclick = async () => {
+  const id = st.bozza.id; $('leggi').disabled = true; $('sStato').textContent = 'Leggo la foto…';
+  try {
+    const bl = blobScheda || await (await fetch('/_blob/' + encodeURIComponent(st.bozza.foto))).blob(), d = await riconosci(bl);
+    if (st.bozza?.id === id) { Object.assign(st.bozza, d); $('sNome').value = d.nome; campi(); $('sStato').textContent = 'Fatto. Controlla i dati e salva.'; }
+  } catch (x) { console.log(x?.code, x?.message); $('sStato').textContent = x?.code === 'rate_limited' ? 'Troppe letture ravvicinate: riprova più tardi.' : 'Lettura non riuscita. Compila la scheda a mano.'; }
+  $('leggi').disabled = false;
+};
+
+/* Eventi */
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) vai(b.dataset.v); };
+const cambia = () => { ris = null; visti.clear(); genera(); };
+$('cOcc').onchange = e => { st.occ = e.target.value; cambia(); };
+$('cSta').onchange = e => { st.sta = e.target.value; cambia(); };
+$('daCapo').onchange = e => { st.capo = e.target.value; cambia(); };
+$('insoliti').onchange = e => { st.ins = e.target.checked; cambia(); };
+$('altri').onclick = () => { genera(); $('outfit').scrollIntoView({ block: 'start' }); };
+const clic = (box, lista, sal) => $(box).onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.capo) return apri(capi().find(c => c.id === b.dataset.capo));
+  azione(b.dataset.a, lista()[+b.closest('article').dataset.i], sal);
+};
+clic('outfit', () => ris.outfit, false); clic('pref', () => listaPref, true);
+$('griglia').onclick = e => { const b = e.target.closest('button'); if (b) apri(capi().find(c => c.id === b.dataset.capo)); };
+['fCat', 'fCol', 'fSta'].forEach(i => $(i).onchange = vGuardaroba);
+$('addFoto').onclick = () => st.demo ? breve('Esci dagli esempi per aggiungere le tue foto.') : $('files').click();
+$('files').onchange = e => { const l = [...e.target.files]; e.target.value = ''; aggiungi(l); };
+$('addMano').onclick = () => apri({ id: uid(), pronto: false, creato: Date.now() }, true);
+
+/* Avvio */
+function ascolta(nome, fn) { db.collection(nome).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); fn(m, s.docs.length > 0 || !s.metadata?.fromCache); }, e => { console.log(nome, e?.code, e?.message); if (nome === 'capi' && carico !== 'ok') { carico = 'errore'; tutto(); } }); }
+async function collega() {
+  const use = window.claude?.use; if (!use) { carico = 'errore'; return tutto(); }
+  const t = setTimeout(() => { if (carico === 'attesa') { carico = 'errore'; tutto(); } }, 20000);
+  use('assets').then(a => { assets = a; tutto(); }).catch(() => {});
+  use('sample').then(async s => { if (s && (await s.limits()).images) sample = s; }).catch(() => {});
+  db = await use('db').catch(() => null);
+  if (!db) { clearTimeout(t); carico = 'errore'; return tutto(); }
+  db.doc('stato/proposti').get().then(s => { if (s.exists) proposti = { ...s.data().mappa, ...proposti }; }).catch(() => {});
+  ascolta('voti', m => { voti = m; });
+  ascolta('preferiti', m => { pref = m; if (st.v === 'preferiti') vPreferiti(); });
+  ascolta('capi', (m, certo) => {
+    const nuovi = Object.entries(m).map(([id, d]) => ({ ...d, id })), prima = JSON.stringify(pronti());
+    veri = nuovi; if (certo) { carico = 'ok'; clearTimeout(t); }
+    if (!st.demo && prima !== JSON.stringify(pronti())) { ris = null; visti.clear(); }
+    if (!coda) tutto(); else if (st.v === 'guardaroba') vGuardaroba();
+  });
+}
+function avvia(s) {
+  if (s && s.v) { Object.assign(st, s); }
+  filtri(); tutto(); if (st.bozza) { riempi(); $('dlg').showModal(); }
+  collega();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => { if (st.bozza) raccogli(); return { ...st }; });
+hot?.ready ? hot.ready(avvia) : avvia(hot?.data);
+}
+</script>
+</body>
+</html>

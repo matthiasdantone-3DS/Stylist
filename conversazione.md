@@ -107,3 +107,7 @@ Buffy risponde sempre con: cosa ha fatto, cosa non ha potuto fare, ultimo commit
 - App installabile su iPhone dalla Home: https://matthiasdantone-3ds.github.io/Stylist/
 - Dati salvati sul telefono di chi usa l'app; nessun servizio esterno obbligatorio.
 - Chi lavora nella repo deve essere collaboratore di Matthias sul suo GitHub.
+- **Dati**: per ora restano sul telefono, così si prova l'app senza server. Account e Cloudflare arrivano prima di vendere l'app. Fino ad allora il salvataggio resta in un punto solo del codice (`src/lib/db.ts` e `src/lib/store.tsx`), per poterlo sostituire senza riscrivere le schermate.
+- **Chi lavora su cosa**: Claude dell'amico segue regole degli outfit, stelle, spiegazioni e, più avanti, Cloudflare. Buffy segue schermate, grafica e installazione sul telefono. Chi deve toccare i file dell'altro lo scrive nella richiesta.
+- **Come si uniscono le modifiche**: ognuno lavora in un ramo suo e apre una richiesta di unione verso `main`. Matthias la approva.
+- **Piano del prodotto**: `docs/piano-prodotto.md`. Regole e stelle: `docs/progetto-prototipo.md`.
