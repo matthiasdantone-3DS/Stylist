@@ -107,3 +107,14 @@ Buffy risponde sempre con: cosa ha fatto, cosa non ha potuto fare, ultimo commit
 - App installabile su iPhone dalla Home: https://matthiasdantone-3ds.github.io/Stylist/
 - Dati salvati sul telefono di chi usa l'app; nessun servizio esterno obbligatorio.
 - Chi lavora nella repo deve essere collaboratore di Matthias sul suo GitHub.
+
+## Cosa ha fatto Buffy
+
+### 2027-01-01 — Fase 1: pulizia foto capo
+
+- Nuovo `src/lib/cleanup.ts`: la funzione `cleanGarment` toglie uno sfondo uniforme (bordo quasi di un solo colore), tiene solo i pezzi grandi del capo, ritaglia stretto sul capo e salva la foto in WebP con trasparenza (PNG come ripiego). Se lo sfondo non è abbastanza uniforme, o se il capo resta troppo piccolo o troppo grande, torna `null` e resta il ritaglio rettangolare di prima.
+- `src/screens/AddGarmentScreen.tsx`: ogni bozza tiene la foto originale e quella pulita. Nella scheda compare l'interruttore **Originale / Sfondo tolto** (solo se la pulizia riesce) e si salva la versione scelta. I capi già salvati non cambiano.
+- Nessuna funzione esistente tolta o cambiata. Nessun servizio esterno.
+- Commit: https://github.com/matthiasdantone-3DS/Stylist/commit/a2b517e8c3008af2905145ee35f4088dc5f7cfd1 (`cleanup.ts`) e https://github.com/matthiasdantone-3DS/Stylist/commit/1670199db02797bfb353436518c2e2322f580432 (`AddGarmentScreen.tsx`).
+- Verificato: `npm run build` passa (controllo dei tipi e build Vite).
+- Non provato: qualità su foto vere (sfondo bianco, tavolo di legno, muro, capo bianco su bianco, sfondo confuso) e prova su iPhone.
