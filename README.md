@@ -34,8 +34,9 @@ npm run build   # controllo dei tipi e build nella cartella dist
   si preme il pulsante, con una barra di avanzamento, e il service worker lo salva nella cache (versione
   `stilista-v2`). Niente CDN e niente server: dopo il primo download funziona anche senza rete.
 - L'elaborazione gira in un Web Worker (`src/lib/bgRemove.worker.ts`) con
-  [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) (licenza MIT). Usa WebGPU se il telefono
-  ce l'ha, altrimenti WebAssembly a 1 thread (nessun `SharedArrayBuffer`, nessun header COOP/COEP).
+  [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) (licenza MIT), solo WebAssembly a 1 thread
+  (nessun `SharedArrayBuffer`, nessun header COOP/COEP). WebGPU non si usa: u2netp ha MaxPool con ceil e
+  onnxruntime-web WebGPU non lo supporta; così il runtime scaricato è ~14 MB invece di ~30 MB.
 - Modello: **u2netp** (versione piccola di U²-Net), file `public/models/u2netp.onnx`, 4.574.861 byte
   (4,57 MB), licenza **Apache-2.0**. È la copia di `u2netp.onnx` distribuita da rembg, presa da
   https://huggingface.co/edgetools/u2netp (SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`).

@@ -39,12 +39,12 @@ function securityMeta(): Plugin {
 
 /**
  * Copia i file WebAssembly di onnxruntime-web in dist/ort (e li serve in sviluppo).
- * Così il runtime non arriva da una CDN e non si committono 23 MB di binari nella repo.
+ * Così il runtime non arriva da una CDN e non si committono 13 MB di binari nella repo.
  */
 const ORT_FILES = [
-  "ort.bundle.min.mjs",
-  "ort-wasm-simd-threaded.jsep.wasm",
-  "ort-wasm-simd-threaded.jsep.mjs",
+  "ort.wasm.bundle.min.mjs",
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.wasm",
 ];
 
 function ortRuntime(): Plugin {
@@ -53,7 +53,7 @@ function ortRuntime(): Plugin {
     name: "stilista-ort-runtime",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const match = req.url?.match(/\/ort\/(ort\.bundle\.min\.mjs|ort-wasm-simd-threaded\.jsep\.(?:wasm|mjs))$/);
+        const match = req.url?.match(/\/ort\/(ort\.wasm\.bundle\.min\.mjs|ort-wasm-simd-threaded\.(?:wasm|mjs))$/);
         if (!match) return next();
         const file = resolve(source, match[1]);
         if (!existsSync(file)) return next();

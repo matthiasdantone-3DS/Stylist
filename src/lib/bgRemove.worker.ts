@@ -1,7 +1,7 @@
 /**
  * Web Worker per togliere lo sfondo con il modello u2netp (U²-Net small).
  * Il modello si scarica solo la prima volta, poi resta nella cache del service worker.
- * WebGPU se c'è, altrimenti WebAssembly a un solo thread (niente SharedArrayBuffer).
+ * WebAssembly a un solo thread (niente SharedArrayBuffer).
  */
 const SIDE = 320;
 const MEAN = [0.485, 0.456, 0.406];
@@ -22,8 +22,6 @@ type Reply =
   | { type: "done"; alpha: ArrayBuffer }
   | { type: "error"; message: string };
 
-type Loaded = { session: Session; gpu: boolean };
-
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<RunRequest>) => void) | null;
   postMessage: (msg: Reply, transfer?: Transferable[]) => void;
@@ -31,7 +29,7 @@ const scope = self as unknown as {
 
 let ortPromise: Promise<Ort> | null = null;
 let bytesPromise: Promise<Uint8Array> | null = null;
-let sessionPromise: Promise<Loaded> | null = null;
+let sessionPromise: Promise<Session> | null = null;
 
 function report(phase: "download" | "compute", ratio: number) {
   scope.postMessage({ type: "progress", phase, ratio: Math.max(0, Math.min(1, ratio)) });
@@ -40,7 +38,7 @@ function report(phase: "download" | "compute", ratio: number) {
 /** Carica onnxruntime-web dal sito (/ort/), non da una CDN. */
 function loadOrt(wasmPath: string): Promise<Ort> {
   if (!ortPromise) {
-    const url = `${wasmPath}ort.bundle.min.mjs`;
+    const url = `${wasmPath}ort.wasm.bundle.min.mjs`;
     ortPromise = import(/* @vite-ignore */ url) as Promise<Ort>;
     ortPromise.catch(() => {
       ortPromise = null;
@@ -85,25 +83,20 @@ function getModelBytes(modelUrl: string): Promise<Uint8Array> {
   return bytesPromise;
 }
 
-async function createSession(modelUrl: string, wasmPath: string, gpu: boolean): Promise<Loaded> {
-  const ort = await loadOrt(wasmPath);
-  ort.env.wasm.numThreads = 1;
-  ort.env.wasm.proxy = false;
-  ort.env.wasm.wasmPaths = wasmPath;
-  const bytes = await getModelBytes(modelUrl);
-  const session = await ort.InferenceSession.create(bytes, {
-    executionProviders: gpu ? ["webgpu", "wasm"] : ["wasm"],
-    graphOptimizationLevel: "all",
-  });
-  return { session, gpu };
-}
-
-async function getSession(modelUrl: string, wasmPath: string): Promise<Loaded> {
+async function getSession(modelUrl: string, wasmPath: string): Promise<Session> {
   if (!sessionPromise) {
-    const hasGpu = typeof navigator !== "undefined" && "gpu" in navigator;
-    const loading = hasGpu
-      ? createSession(modelUrl, wasmPath, true).catch(() => createSession(modelUrl, wasmPath, false))
-      : createSession(modelUrl, wasmPath, false);
+    const loading = (async () => {
+      const ort = await loadOrt(wasmPath);
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
+      ort.env.wasm.wasmPaths = wasmPath;
+      const bytes = await getModelBytes(modelUrl);
+      // u2netp usa MaxPool con ceil: su onnxruntime-web WebGPU non va, quindi si usa WASM a 1 thread.
+      return ort.InferenceSession.create(bytes, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all",
+      });
+    })();
     sessionPromise = loading;
     loading.catch(() => {
       if (sessionPromise === loading) sessionPromise = null;
@@ -127,19 +120,10 @@ scope.onmessage = async (e) => {
     const ort = await loadOrt(msg.wasmPath);
     const tensor = new ort.Tensor("float32", input, [1, 3, SIDE, SIDE]);
 
-    let loaded = await getSession(msg.modelUrl, msg.wasmPath);
+    const session = await getSession(msg.modelUrl, msg.wasmPath);
     report("compute", 0);
-    let out;
-    try {
-      out = await loaded.session.run({ [loaded.session.inputNames[0]]: tensor });
-    } catch (err) {
-      // Alcuni modelli (MaxPool con ceil) non vanno su WebGPU: si riprova con WebAssembly.
-      if (!loaded.gpu) throw err;
-      sessionPromise = createSession(msg.modelUrl, msg.wasmPath, false);
-      loaded = await sessionPromise;
-      out = await loaded.session.run({ [loaded.session.inputNames[0]]: tensor });
-    }
-    const data = out[loaded.session.outputNames[0]].data as Float32Array;
+    const out = await session.run({ [session.inputNames[0]]: tensor });
+    const data = out[session.outputNames[0]].data as Float32Array;
 
     let lo = Infinity;
     let hi = -Infinity;
