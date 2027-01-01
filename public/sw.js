@@ -58,7 +58,8 @@ self.addEventListener("fetch", (event) => {
       return fetch(request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          // Tiene il service worker vivo finché la copia (anche il modello, 4,6 MB) è salvata.
+          event.waitUntil(caches.open(VERSION).then((cache) => cache.put(request, copy)));
         }
         return response;
       });
