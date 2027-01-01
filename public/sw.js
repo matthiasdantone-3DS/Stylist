@@ -1,6 +1,6 @@
 // Service worker di Stilista: tiene in cache i file principali, così l'app
 // si apre anche senza rete. Funziona dentro /Stylist/ grazie a scope relativo.
-const VERSION = "stilista-v1";
+const VERSION = "stilista-v2";
 const CORE = [
   "./",
   "./index.html",
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // CSS, JS e immagini: prima la copia salvata, poi la rete.
+  // CSS, JS, immagini, modello AI (models/) e runtime (ort/): prima la copia salvata, poi la rete.
   event.respondWith(
     caches.match(request).then((hit) => {
       if (hit) return hit;
