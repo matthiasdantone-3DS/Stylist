@@ -12,6 +12,7 @@ import {
   type Box,
 } from "../lib/analyze";
 import { cleanGarment } from "../lib/cleanup";
+import { removeBackground, type AiProgress } from "../lib/bgRemove";
 import { colorName } from "../lib/color";
 import { useStore } from "../lib/store";
 import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
@@ -24,6 +25,8 @@ type Draft = {
   original: string; // ritaglio rettangolare
   cleaned: string | null; // sfondo tolto, se si può
   clean: boolean; // true = si usa "Sfondo tolto"
+  ai: string | null; // sfondo tolto con la AI, se l'utente lo chiede
+  aiOn: boolean; // true = si usa la versione con la AI
   type: GarmentType;
   typeConfident: boolean;
   main: Swatch[];
@@ -50,12 +53,18 @@ export default function AddGarmentScreen({
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [link, setLink] = useState("");
   const [busyLabel, setBusyLabel] = useState("Analisi in corso…");
+  const [sourceImg, setSourceImg] = useState<HTMLImageElement | null>(null);
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+  const [aiProgress, setAiProgress] = useState<AiProgress | null>(null);
 
   const reset = () => {
     setPhase("choose");
     setPreview(null);
     setDrafts([]);
     setError("");
+    setSourceImg(null);
+    setAiBusy(null);
+    setAiProgress(null);
   };
 
   const manualDraft = (dataUrl: string): Draft => ({
@@ -65,6 +74,8 @@ export default function AddGarmentScreen({
     original: dataUrl,
     cleaned: null,
     clean: false,
+    ai: null,
+    aiOn: false,
     type: "maglietta",
     typeConfident: false,
     main: [],
@@ -94,6 +105,8 @@ export default function AddGarmentScreen({
         original,
         cleaned,
         clean: Boolean(cleaned),
+        ai: null,
+        aiOn: false,
         type,
         typeConfident: res.typeConfident,
         main: res.mainColors,
@@ -104,6 +117,7 @@ export default function AddGarmentScreen({
       };
     });
     setDrafts(next);
+    setSourceImg(img);
     setPreview(await compressDataUrl(img.src, 1000));
     setPhase("confirm");
   };
@@ -135,8 +149,10 @@ export default function AddGarmentScreen({
       const img = await loadImage(raw);
       const quality = checkQuality(img);
       if (!quality.ok) {
-        setPreview(await compressDataUrl(raw, 900));
-        setDrafts([manualDraft(await compressDataUrl(raw, 900))]);
+        const small = await compressDataUrl(raw, 900);
+        setPreview(small);
+        setSourceImg(await loadImage(small));
+        setDrafts([manualDraft(small)]);
       }
       await analyze(img, quality);
       if (fromCamera) resetInputs();
@@ -194,6 +210,23 @@ export default function AddGarmentScreen({
         return next;
       })
     );
+
+  const runAi = async (key: string) => {
+    const d = drafts.find((x) => x.key === key);
+    if (!d || aiBusy || !sourceImg) return;
+    setError("");
+    setAiBusy(key);
+    setAiProgress({ phase: "download", ratio: 0 });
+    try {
+      const image = await removeBackground(sourceImg, d.box, (p) => setAiProgress(p));
+      update(key, { ai: image, clean: false, aiOn: true, image });
+    } catch {
+      setError("La AI non è riuscita a togliere lo sfondo. Il ritaglio normale e \"Sfondo tolto\" restano disponibili.");
+    } finally {
+      setAiBusy(null);
+      setAiProgress(null);
+    }
+  };
 
   const save = () => {
     const chosen = drafts.filter((d) => d.include);
@@ -339,24 +372,84 @@ export default function AddGarmentScreen({
                     />
                     Salva questo capo
                   </label>
-                  {d.cleaned && (
-                    <div className="row" style={{ marginBottom: 8 }}>
+                  {(d.cleaned || d.ai) && (
+                    <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
                       <button
                         type="button"
-                        className={`btn sm ${d.clean ? "ghost" : ""}`}
-                        aria-pressed={!d.clean}
-                        onClick={() => update(d.key, { clean: false, image: d.original })}
+                        className={`btn sm ${d.clean || d.aiOn ? "ghost" : ""}`}
+                        aria-pressed={!d.clean && !d.aiOn}
+                        onClick={() => update(d.key, { clean: false, aiOn: false, image: d.original })}
                       >
                         Originale
                       </button>
+                      {d.cleaned && (
+                        <button
+                          type="button"
+                          className={`btn sm ${d.clean ? "" : "ghost"}`}
+                          aria-pressed={d.clean}
+                          onClick={() => update(d.key, { clean: true, aiOn: false, image: d.cleaned! })}
+                        >
+                          Sfondo tolto
+                        </button>
+                      )}
+                      {d.ai && (
+                        <button
+                          type="button"
+                          className={`btn sm ${d.aiOn ? "" : "ghost"}`}
+                          aria-pressed={d.aiOn}
+                          onClick={() => update(d.key, { aiOn: true, clean: false, image: d.ai! })}
+                        >
+                          Sfondo tolto con AI
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!d.ai && (
+                    <div style={{ marginBottom: 8 }}>
                       <button
                         type="button"
-                        className={`btn sm ${d.clean ? "" : "ghost"}`}
-                        aria-pressed={d.clean}
-                        onClick={() => update(d.key, { clean: true, image: d.cleaned! })}
+                        className="btn sm subtle"
+                        disabled={Boolean(aiBusy)}
+                        onClick={() => void runAi(d.key)}
                       >
-                        Sfondo tolto
+                        Togli lo sfondo con AI
                       </button>
+                      {aiBusy === d.key ? (
+                        <>
+                          <div
+                            style={{
+                              height: 8,
+                              borderRadius: 999,
+                              background: "var(--line)",
+                              overflow: "hidden",
+                              margin: "8px 0 4px",
+                            }}
+                          >
+                            <i
+                              style={{
+                                display: "block",
+                                height: "100%",
+                                background: "var(--accent)",
+                                transition: "width 0.2s ease",
+                                width: `${
+                                  aiProgress?.phase === "compute"
+                                    ? 100
+                                    : Math.round((aiProgress?.ratio ?? 0) * 100)
+                                }%`,
+                              }}
+                            />
+                          </div>
+                          <p className="muted small" style={{ margin: "4px 0 0" }}>
+                            {aiProgress?.phase === "compute"
+                              ? "Elaboro l'immagine nel telefono…"
+                              : `Scarico il modello… ${Math.round((aiProgress?.ratio ?? 0) * 100)}%`}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="muted small" style={{ margin: "4px 0 0" }}>
+                          La prima volta scarica il modello (4,6 MB) e lo salva nel telefono.
+                        </p>
+                      )}
                     </div>
                   )}
                   <Field label="Nome">
