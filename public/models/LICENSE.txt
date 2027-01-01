@@ -1,4 +1,4 @@
-u2netp (U-Net small) - https://github.com/xuebinqin/U-2-Net
+u2netp (U²-Net small) - https://github.com/xuebinqin/U-2-Net
 File: u2netp.onnx, SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
 Source: https://huggingface.co/edgetools/u2netp
 

@@ -18,6 +18,8 @@ npm run build   # controllo dei tipi e build nella cartella dist
 ## Funzioni
 
 - **Guardaroba**: foto del capo, tipo e colori principali e di accento trovati da soli.
+- **Guardaroba · Togli lo sfondo con AI**: toglie lo sfondo anche se il bordo della foto non è uniforme.
+  È facoltativo: la prima volta scarica il modello (4,6 MB) e lo salva nel telefono.
 - **Outfit**: almeno 3 proposte con una spiegazione; salvataggio e condivisione come immagine.
 - **Lavaggio**: 1 o 2 settimane; il capo torna disponibile da solo.
 - **Amici**: bacheca con "mi piace" e commenti, visibilità "amici" o "solo io".
@@ -25,6 +27,31 @@ npm run build   # controllo dei tipi e build nella cartella dist
   sera, sport, appuntamento, mare.
 - **Idee · Outfit da screenshot**: carica lo screenshot di un outfit visto sui social, l'app trova tipo e
   colori e propone capi simili (dal tuo guardaroba e con link di ricerca nei negozi).
+
+## Togliere lo sfondo con la AI
+
+- Pulsante **Togli lo sfondo con AI** nella schermata "Aggiungi un capo". Il modello si scarica solo quando
+  si preme il pulsante, con una barra di avanzamento, e il service worker lo salva nella cache (versione
+  `stilista-v2`). Niente CDN e niente server: dopo il primo download funziona anche senza rete.
+- L'elaborazione gira in un Web Worker (`src/lib/bgRemove.worker.ts`) con
+  [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) (licenza MIT). Usa WebGPU se il telefono
+  ce l'ha, altrimenti WebAssembly a 1 thread (nessun `SharedArrayBuffer`, nessun header COOP/COEP).
+- Modello: **u2netp** (versione piccola di U²-Net), file `public/models/u2netp.onnx`, 4.574.861 byte
+  (4,57 MB), licenza **Apache-2.0**. È la copia di `u2netp.onnx` distribuita da rembg, presa da
+  https://huggingface.co/edgetools/u2netp (SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`).
+  Il file non sta nella repo (è pesante): `npm run build` lo scarica con `scripts/fetch-model.mjs` e
+  controlla lo SHA-256. La copia della licenza è in `public/models/LICENSE.txt`.
+  Se usi il modello, cita:
+  Qin, Zhang, Huang, Deheghan, Zaiane, Jagersand, "U2-Net: Going Deeper with Nested U-Structure for Salient
+  Object Detection", Pattern Recognition 106, 107404 (2020).
+- La maschera del modello è 320 × 320 (la misura fissa del modello); l'immagine finale è ritagliata sul capo
+  con lato massimo 900 px, in WebP con trasparenza (ripiego PNG).
+- Se il modello non si carica o l'elaborazione va male, resta la pulizia della Fase 1 (sfondo uniforme con
+  bordo morbido e interruttore Originale / Sfondo tolto).
+- I file WebAssembly di onnxruntime-web non stanno nella repo: la build li copia da `node_modules` a
+  `dist/ort/` con un plugin in `vite.config.ts`.
+- Header di sicurezza aggiornati in `vite.config.ts`: `script-src` include `'wasm-unsafe-eval'` e
+  `worker-src 'self' blob:`.
 
 ## Sicurezza
 
@@ -39,6 +66,7 @@ npm run build   # controllo dei tipi e build nella cartella dist
 - Header di sicurezza nella build (Content-Security-Policy, X-Content-Type-Options, Referrer-Policy).
 - Nessuna chiave o password nel codice: l'app non chiama servizi esterni con credenziali.
 - Privacy: l'utente può scaricare i suoi dati in JSON ed eliminare account e dati.
+
 
 ## Installare l'app sul telefono
 
@@ -64,5 +92,6 @@ Cosa rende possibile l'installazione:
 
 - I dati (capi, foto, outfit, post) restano nel telefono del browser, in IndexedDB.
 - La pubblicazione su GitHub Pages avviene da sola a ogni push su `main` (vedi `.github/workflows/deploy.yml`).
-- L'analisi delle foto (tipo e colori) gira nel telefono, senza servizi esterni.
+- L'analisi delle foto (tipo e colori) e la pulizia dello sfondo girano nel telefono, senza servizi esterni.
+  Il modello AI si scarica dal sito solo quando si preme il pulsante dedicato.
 - Il login con Google e la sincronizzazione fra telefoni non sono attivi.
