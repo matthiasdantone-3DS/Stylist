@@ -11,6 +11,7 @@ import {
   loadRemoteImage,
   type Box,
 } from "../lib/analyze";
+import { cleanGarment } from "../lib/cleanup";
 import { colorName } from "../lib/color";
 import { useStore } from "../lib/store";
 import { GARMENT_TYPES, typeLabel, type GarmentType, type Swatch } from "../lib/types";
@@ -19,7 +20,10 @@ import { checkImageFile, isImageDataUrl, isSafeUrl, MAX_IMAGE_BYTES } from "../l
 type Draft = {
   key: string;
   box: Box;
-  image: string;
+  image: string; // foto mostrata e salvata
+  original: string; // ritaglio rettangolare
+  cleaned: string | null; // sfondo tolto, se si può
+  clean: boolean; // true = si usa "Sfondo tolto"
   type: GarmentType;
   typeConfident: boolean;
   main: Swatch[];
@@ -58,6 +62,9 @@ export default function AddGarmentScreen({
     key: "manual",
     box: { x: 0, y: 0, w: 1, h: 1 },
     image: dataUrl,
+    original: dataUrl,
+    cleaned: null,
+    clean: false,
     type: "maglietta",
     typeConfident: false,
     main: [],
@@ -77,10 +84,16 @@ export default function AddGarmentScreen({
     const next: Draft[] = boxes.map((box, i) => {
       const res = analyzeBox(img, box);
       const type = res.type;
+      const original = cropToDataUrl(img, box);
+      // Se lo sfondo non è uniforme, cleaned resta null e si usa il ritaglio normale.
+      const cleaned = cleanGarment(img, box)?.image ?? null;
       return {
         key: `d${i}`,
         box,
-        image: cropToDataUrl(img, box),
+        image: cleaned ?? original,
+        original,
+        cleaned,
+        clean: Boolean(cleaned),
         type,
         typeConfident: res.typeConfident,
         main: res.mainColors,
@@ -326,6 +339,26 @@ export default function AddGarmentScreen({
                     />
                     Salva questo capo
                   </label>
+                  {d.cleaned && (
+                    <div className="row" style={{ marginBottom: 8 }}>
+                      <button
+                        type="button"
+                        className={`btn sm ${d.clean ? "ghost" : ""}`}
+                        aria-pressed={!d.clean}
+                        onClick={() => update(d.key, { clean: false, image: d.original })}
+                      >
+                        Originale
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn sm ${d.clean ? "" : "ghost"}`}
+                        aria-pressed={d.clean}
+                        onClick={() => update(d.key, { clean: true, image: d.cleaned! })}
+                      >
+                        Sfondo tolto
+                      </button>
+                    </div>
+                  )}
                   <Field label="Nome">
                     <input type="text" value={d.name} onChange={(e) => update(d.key, { name: e.target.value })} />
                   </Field>
